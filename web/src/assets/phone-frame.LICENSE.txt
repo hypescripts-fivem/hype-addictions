@@ -1,0 +1,4 @@
+phone-frame.png is a modified version of "Samsung Galaxy S III" by GadgetsGuy
+(https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_S_III.png),
+licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Changes: brand text removed, screen cut out (transparent), cropped and resized.

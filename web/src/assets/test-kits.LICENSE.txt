@@ -1,0 +1,9 @@
+breathalyzer.png is an edited product photo of the Solight 1T06 breathalyzer
+(https://www.solight.cz/userdata/cache/images/storecards/550/1t06.jpg), supplied by the project owner.
+It is the manufacturer's product photo, not openly licensed: get permission from Solight (or replace it)
+before distributing or selling this resource. Changes: background removed, display cleared, faint print removed.
+
+drug-test.png is a modified version of "Orient gene rapid covid-19 self test cassette.jpg" by Secretlondon
+(https://commons.wikimedia.org/wiki/File:Orient_gene_rapid_covid-19_self_test_cassette.jpg), licensed under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changes: printed text replaced with "THC Drug test",
+lot number and result line removed, background removed, cropped and resized. This modified image is shared under CC BY-SA 4.0.
