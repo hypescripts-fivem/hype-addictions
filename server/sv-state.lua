@@ -3,34 +3,17 @@ Treatment = require "shared.logic.treatment"
 
 local states = {}
 
-function ToBoolean(value)
-    return value == true or value == 1
-end
-
-function DecodeJson(value)
+local function decodeJson(value)
     if type(value) ~= "string" then return value end
     local ok, decoded = pcall(json.decode, value)
     return ok and decoded or nil
 end
 
-function RecordFromRow(row)
-    local record = Addiction.new()
-    record.puffs = tonumber(row.puffs) or 0
-    record.addicted = ToBoolean(row.addicted)
-    record.level = tonumber(row.level) or 0
-    record.excess = tonumber(row.excess) or 0
-
-    local treatment = DecodeJson(row.treatment)
-    if type(treatment) == "table" and tonumber(treatment.doses) then
-        record.treatment = { doses = math.floor(tonumber(treatment.doses)), elapsed = tonumber(treatment.elapsed) or 0 }
-    end
-
-    return record
-end
-
-function GetLegalMedicine(substance)
+--- The legal treatment of a substance: from the alphabetically first legal medicine for it
+local function getLegalMedicine(substance)
+    local medicines = GetSettings("medicines")
     local names = {}
-    for name, medicine in pairs(GetSettings("medicines")) do
+    for name, medicine in pairs(medicines) do
         if medicine.kind == "legal" and medicine.substance == substance and type(medicine.legal) == "table" then
             names[#names + 1] = name
         end
@@ -38,28 +21,58 @@ function GetLegalMedicine(substance)
 
     if #names == 0 then return nil end
     table.sort(names)
-    return GetSettings("medicines")[names[1]].legal
+    return medicines[names[1]].legal
 end
 
-function TreatmentIntensity(substance, record)
-    local medicine = GetLegalMedicine(substance)
+local function getTreatmentIntensity(substance, record)
+    local medicine = getLegalMedicine(substance)
     if not medicine then return 1 end
     return Treatment.intensity(record, medicine)
 end
 
-function TickTreatment(substance, record, minutes)
-    local medicine = GetLegalMedicine(substance)
+local function tickTreatment(substance, record, minutes)
+    local medicine = getLegalMedicine(substance)
     if not medicine then return record end
     return Treatment.tick(record, medicine, minutes)
 end
 
+local function tickRecord(substance, record, cfg, minutes)
+    Addiction.tick(record, cfg, minutes)
+    tickTreatment(substance, record, minutes)
+end
+
+--- Converts a database value to a boolean (MySQL returns tinyint columns as numbers).
+---@param value any
+---@return boolean
+function ToBoolean(value)
+    return value == true or value == 1
+end
+
+--- Builds an addiction record from a hype_addictions row.
+---@param row table
+---@return table record
+function RecordFromRow(row)
+    local record = Addiction.new()
+    record.puffs = tonumber(row.puffs) or 0
+    record.addicted = ToBoolean(row.addicted)
+    record.level = tonumber(row.level) or 0
+    record.excess = tonumber(row.excess) or 0
+
+    local treatment = decodeJson(row.treatment)
+    if type(treatment) == "table" and tonumber(treatment.doses) then
+        record.treatment = { doses = math.floor(tonumber(treatment.doses)), elapsed = tonumber(treatment.elapsed) or 0 }
+    end
+
+    return record
+end
+
 local function loadState(source)
-    local identifier = exports['hype-core']:GetPlayerIdentifier(source)
+    local identifier = Framework.Server.GetPlayerIdentifier(source)
     if not identifier then return nil end
 
     local state = {
         identifier = identifier,
-        name = exports['hype-core']:GetCharacterName(source) or GetPlayerName(source) or identifier,
+        name = Framework.Server.GetCharacterName(source) or GetPlayerName(source) or identifier,
         records = {},
         dirty = {},
     }
@@ -83,22 +96,7 @@ local function getState(source)
     return states[source] or loadState(source)
 end
 
-function GetRecord(source, substance)
-    local state = getState(source)
-    if not state then return Addiction.new() end
-
-    if not state.records[substance] then
-        state.records[substance] = Addiction.new()
-    end
-
-    return state.records[substance]
-end
-
-function GetOnlineStates()
-    return states
-end
-
-local function stateList(state)
+local function buildStateList(state)
     local substances = GetSettings("substances")
     local list = {}
 
@@ -113,7 +111,7 @@ local function stateList(state)
                 level = record.level,
                 tier = Addiction.withdrawalTier(record, cfg),
                 overdosed = Addiction.isOverdosed(record, cfg),
-                intensity = TreatmentIntensity(id, record),
+                intensity = getTreatmentIntensity(id, record),
             }
         end
     end
@@ -122,28 +120,14 @@ local function stateList(state)
     return list
 end
 
-function PushState(source)
+local function pushState(source)
     local state = states[source]
     if not state then return end
 
-    TriggerClientEvent("hype-addictions:client:state", source, stateList(state))
+    TriggerClientEvent("hype-addictions:client:state", source, buildStateList(state))
 end
 
-lib.callback.register("hype-addictions:server:get-state", function(source)
-    local state = getState(source)
-    return state and stateList(state) or {}
-end)
-
-function UpdateRecord(source, substance, record)
-    local state = getState(source)
-    if not state then return end
-
-    state.records[substance] = record
-    state.dirty[substance] = true
-    PushState(source)
-end
-
-local function saveQueries(state)
+local function buildSaveQueries(state)
     local queries = {}
     for substance in pairs(state.dirty) do
         local record = state.records[substance]
@@ -168,13 +152,49 @@ local function saveQueries(state)
     return queries
 end
 
---- @return boolean saved true when nothing was pending or the save went through
+--- Returns the player's record for a substance, creating an empty one if needed.
+---@param source number The player's server id.
+---@param substance string
+---@return table record
+function GetRecord(source, substance)
+    local state = getState(source)
+    if not state then return Addiction.new() end
+
+    if not state.records[substance] then
+        state.records[substance] = Addiction.new()
+    end
+
+    return state.records[substance]
+end
+
+--- The loaded states of all online players, keyed by server id.
+---@return table<number, table>
+function GetOnlineStates()
+    return states
+end
+
+--- Stores a changed record, marks it for saving and sends the new state to the player.
+---@param source number The player's server id.
+---@param substance string
+---@param record table
+function UpdateRecord(source, substance, record)
+    local state = getState(source)
+    if not state then return end
+
+    state.records[substance] = record
+    state.dirty[substance] = true
+    pushState(source)
+end
+
+--- Saves the player's changed records.
+---@param source number The player's server id.
+---@return boolean saved true when nothing was pending or the save went through
 function SaveState(source)
     local state = states[source]
     if not state or not next(state.dirty) then return true end
 
     -- Swap the dirty set out before yielding, so changes made during the save stay marked for the next one
-    local queries = saveQueries(state)
+    local queries = buildSaveQueries(state)
     local dirty = state.dirty
     state.dirty = {}
 
@@ -187,7 +207,7 @@ function SaveState(source)
     return true
 end
 
-local function unload(source)
+local function unloadState(source)
     if not SaveState(source) then SaveState(source) end -- one retry; the error is printed either way
     states[source] = nil
 end
@@ -199,58 +219,18 @@ function MigrateStateSchema()
     end
 end
 
+--- Loads and pushes the state of every player already online (resource restart).
 function LoadOnlinePlayers()
     for _, playerId in ipairs(GetPlayers()) do
         local source = tonumber(playerId)
-        if source and exports['hype-core']:GetPlayerIdentifier(source) then
+        if source and Framework.Server.GetPlayerIdentifier(source) then
             loadState(source)
-            PushState(source)
+            pushState(source)
         end
     end
 end
 
-AddEventHandler("hype-core:server:player-loaded", function(playerId)
-    -- The loaded event can be re-sent by the client: keep the live state of the same character instead of reloading
-    -- an older copy from the database (that would undo recent puffs and clear an overdose)
-    local current = states[playerId]
-    if current and current.identifier == exports['hype-core']:GetPlayerIdentifier(playerId) then
-        return PushState(playerId)
-    end
-
-    if current then unload(playerId) end
-    if loadState(playerId) then PushState(playerId) end
-end)
-
-AddEventHandler("hype-core:server:player-unloaded", function(playerId)
-    unload(playerId)
-end)
-
-AddEventHandler("playerDropped", function()
-    unload(source)
-end)
-
-AddEventHandler("onResourceStop", function(resource)
-    if resource ~= GetCurrentResourceName() then return end
-
-    local queries = {}
-    for _, state in pairs(states) do
-        if next(state.dirty) then
-            for _, query in ipairs(saveQueries(state)) do queries[#queries + 1] = query end
-        end
-    end
-
-    if #queries > 0 then MySQL.transaction(queries) end
-end)
-
-AddEventHandler("hype-addictions:settings-changed", function(section)
-    if section ~= "substances" and section ~= "medicines" then return end
-
-    for source in pairs(states) do
-        PushState(source)
-    end
-end)
-
-local function snapshot(record, cfg)
+local function buildSnapshot(record, cfg)
     return ("%s:%d:%s:%s"):format(
         Addiction.withdrawalTier(record, cfg),
         math.floor(record.level),
@@ -259,7 +239,7 @@ local function snapshot(record, cfg)
     )
 end
 
-function TickAll(minutes)
+local function tickAll(minutes)
     local substances = GetSettings("substances")
 
     for source, state in pairs(states) do
@@ -269,21 +249,30 @@ function TickAll(minutes)
             local cfg = substances[id]
 
             if cfg and (record.addicted or record.excess > 0 or record.treatment) then
-                local before = snapshot(record, cfg)
+                local before = buildSnapshot(record, cfg)
 
-                Addiction.tick(record, cfg, minutes)
-                TickTreatment(id, record, minutes)
+                tickRecord(id, record, cfg, minutes)
 
                 state.dirty[id] = true
-                if snapshot(record, cfg) ~= before then changed = true end
+                if buildSnapshot(record, cfg) ~= before then changed = true end
             end
         end
 
-        if changed then PushState(source) end
+        if changed then pushState(source) end
     end
 end
 
-CreateThread(function()
+local function saveAllStates()
+    local sources = {}
+    for source in pairs(states) do sources[#sources + 1] = source end
+
+    for _, source in ipairs(sources) do
+        local saved, saveErr = pcall(SaveState, source)
+        if not saved then Debug("error", "save failed for %s: %s", source, tostring(saveErr)) end
+    end
+end
+
+local function runTickLoop()
     local lastSave = os.time()
 
     while true do
@@ -292,31 +281,76 @@ CreateThread(function()
 
         Wait(seconds * 1000)
 
-        local ok, err = pcall(TickAll, seconds / 60)
+        local ok, err = pcall(tickAll, seconds / 60)
         if not ok then Debug("error", "tick failed: %s", tostring(err)) end
 
         if os.time() - lastSave >= (tonumber(general.saveMinutes) or 5) * 60 then
             lastSave = os.time()
-
-            local sources = {}
-            for source in pairs(states) do sources[#sources + 1] = source end
-
-            for _, source in ipairs(sources) do
-                local saved, saveErr = pcall(SaveState, source)
-                if not saved then Debug("error", "save failed for %s: %s", source, tostring(saveErr)) end
-            end
+            saveAllStates()
         end
     end
-end)
+end
+
+local function getOwnState(source)
+    local state = getState(source)
+    return state and buildStateList(state) or {}
+end
+
+local function onPlayerLoaded(playerId)
+    -- The loaded event can be re-sent by the client: keep the live state of the same character instead of reloading
+    -- an older copy from the database (that would undo recent puffs and clear an overdose)
+    local current = states[playerId]
+    if current and current.identifier == Framework.Server.GetPlayerIdentifier(playerId) then
+        return pushState(playerId)
+    end
+
+    if current then unloadState(playerId) end
+    if loadState(playerId) then pushState(playerId) end
+end
+
+local function onPlayerDropped()
+    unloadState(source)
+end
+
+local function onResourceStop(resource)
+    if resource ~= GetCurrentResourceName() then return end
+
+    local queries = {}
+    for _, state in pairs(states) do
+        if next(state.dirty) then
+            for _, query in ipairs(buildSaveQueries(state)) do queries[#queries + 1] = query end
+        end
+    end
+
+    if #queries > 0 then MySQL.transaction(queries) end
+end
+
+local function onSettingsChanged(section)
+    if section ~= "substances" and section ~= "medicines" then return end
+
+    for source in pairs(states) do
+        pushState(source)
+    end
+end
+
+lib.callback.register("hype-addictions:server:get-state", getOwnState)
+
+AddEventHandler("hype-addictions:server:player-loaded", onPlayerLoaded)
+AddEventHandler("hype-addictions:server:player-unloaded", unloadState)
+AddEventHandler("playerDropped", onPlayerDropped)
+AddEventHandler("onResourceStop", onResourceStop)
+AddEventHandler("hype-addictions:settings-changed", onSettingsChanged)
+
+CreateThread(runTickLoop)
 
 if Config.Debug then
-    local fields <const> = { puffs = true, addicted = true, level = true, excess = true, treatment_elapsed = true }
+    local DEBUG_FIELDS <const> = { puffs = true, addicted = true, level = true, excess = true, treatment_elapsed = true }
 
-    RegisterCommand("addictions_debug", function(source, args)
+    local function setRecordField(source, args)
         if source ~= 0 then return end
 
         local playerId, substance, field, value = tonumber(args[1]), args[2], args[3], tonumber(args[4])
-        if not playerId or not GetSettings("substances")[substance] or not fields[field] or not value then
+        if not playerId or not GetSettings("substances")[substance] or not DEBUG_FIELDS[field] or not value then
             return print("usage: addictions_debug <playerId> <substance> <puffs|addicted|level|excess|treatment_elapsed> <value>")
         end
 
@@ -332,9 +366,9 @@ if Config.Debug then
 
         UpdateRecord(playerId, substance, record)
         print(("%s.%s = %s"):format(substance, field, value))
-    end, true)
+    end
 
-    RegisterCommand("addictions_tick", function(source, args)
+    local function tickPlayer(source, args)
         if source ~= 0 then return end
 
         local playerId, minutes = tonumber(args[1]), tonumber(args[2])
@@ -343,14 +377,17 @@ if Config.Debug then
 
         local substances = GetSettings("substances")
         for id, record in pairs(state.records) do
-            if substances[id] then
-                Addiction.tick(record, substances[id], minutes)
-                TickTreatment(id, record, minutes)
+            local cfg = substances[id]
+            if cfg then
+                tickRecord(id, record, cfg, minutes)
                 state.dirty[id] = true
             end
         end
 
-        PushState(playerId)
+        pushState(playerId)
         print(("ticked %s minutes"):format(minutes))
-    end, true)
+    end
+
+    RegisterCommand("addictions_debug", setRecordField, true)
+    RegisterCommand("addictions_tick", tickPlayer, true)
 end

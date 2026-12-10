@@ -17,30 +17,30 @@ function M.open(product, roll, patience)
     }
 end
 
-function M.offer(h, amount, total)
+function M.offer(haggle, amount, total)
     local unit = total / amount
 
-    if unit >= h.min then
-        h.agreed = total
-        return h, "accept"
+    if unit >= haggle.min then
+        haggle.agreed = total
+        return haggle, "accept"
     end
 
-    if unit < h.insult then
-        h.patience = h.patience - 2
-        return h, h.patience <= 0 and "angry" or "insult"
+    if unit < haggle.insult then
+        haggle.patience = haggle.patience - 2
+        return haggle, haggle.patience <= 0 and "angry" or "insult"
     end
 
-    h.patience = h.patience - 1
-    if h.patience <= 0 then return h, "angry" end
+    haggle.patience = haggle.patience - 1
+    if haggle.patience <= 0 then return haggle, "angry" end
 
-    h.ask = math.max(h.min, math.floor((h.ask + unit) / 2))
-    h.counterTotal = h.ask * amount
-    return h, "counter"
+    haggle.ask = math.max(haggle.min, math.floor((haggle.ask + unit) / 2))
+    haggle.counterTotal = haggle.ask * amount
+    return haggle, "counter"
 end
 
-function M.acceptAsk(h, amount)
-    h.agreed = h.ask * amount
-    return h
+function M.acceptAsk(haggle, amount)
+    haggle.agreed = haggle.ask * amount
+    return haggle
 end
 
 return M

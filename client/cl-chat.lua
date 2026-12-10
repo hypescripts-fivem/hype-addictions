@@ -1,16 +1,39 @@
 local GESTURES <const> = "gestures@m@standing@casual"
 
+local CHAT_ACTIONS <const> = {
+    state = "chat-state",
+    register = "chat-register",
+    discover = "chat-discover",
+    ["room-create"] = "chat-room-create",
+    ["room-join"] = "chat-room-join",
+    ["room-leave"] = "chat-room-leave",
+    ["room-kick"] = "chat-room-kick",
+    ["room-members"] = "chat-room-members",
+    history = "chat-history",
+    read = "chat-read",
+    send = "chat-send",
+    listings = "chat-listings",
+    ["listing-create"] = "chat-listing-create",
+    ["listing-delete"] = "chat-listing-delete",
+}
+
 local built = { peds = {}, zones = {}, points = {} }
 local generation = 0
 local textShown = false
 local dialogOpen = false
 local cam = nil
 
-function IsNpcDialogOpen()
-    return dialogOpen
+local function getInteractionDistance()
+    return tonumber(GetSettings("general").interaction.distance) or 2.0
 end
 
-local function gesture(entity, clip)
+local function hideText()
+    if not textShown then return end
+    Modules.Client.TextUI.HideTextUI()
+    textShown = false
+end
+
+local function playGesture(entity, clip)
     if not entity or not DoesEntityExist(entity) then return end
     CreateThread(function()
         if not pcall(lib.requestAnimDict, GESTURES, 2000) then return end
@@ -18,10 +41,12 @@ local function gesture(entity, clip)
     end)
 end
 
-local function nearestPed()
+local function getNearestPed()
     local here = GetEntityCoords(cache.ped)
+    local peds = built.peds
     local best, bestDistance
-    for _, ped in ipairs(built.peds) do
+    for i = 1, #peds do
+        local ped = peds[i]
         if DoesEntityExist(ped) then
             local distance = #(GetEntityCoords(ped) - here)
             if not bestDistance or distance < bestDistance then best, bestDistance = ped, distance end
@@ -44,7 +69,20 @@ local function closeDialog()
     end
 end
 
-local function talk()
+local function focusOnPed(ped)
+    TaskTurnPedToFaceEntity(cache.ped, ped, 1000)
+    TaskTurnPedToFaceEntity(ped, cache.ped, 1000)
+    playGesture(ped, "gesture_hello")
+
+    local from = GetOffsetFromEntityInWorldCoords(cache.ped, 0.45, -0.9, 0.65)
+    local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
+    cam = CreateCamWithParams("DEFAULT_SCRIPTED_CAMERA", from.x, from.y, from.z, 0.0, 0.0, 0.0, 45.0, false, 0)
+    PointCamAtCoord(cam, head.x, head.y, head.z)
+    SetCamActive(cam, true)
+    RenderScriptCams(true, true, 500, true, true)
+end
+
+local function talkToNpc()
     if dialogOpen or IsMeetOpen() or IsShopOpen() or IsAdminOpen() then return end
     ClosePhone(true)
 
@@ -53,89 +91,40 @@ local function talk()
         return Notify(response and response.error or locale("error_generic"), "error")
     end
 
-    if textShown then
-        exports['hype-core']:HideTextUI()
-        textShown = false
-    end
-
+    hideText()
     dialogOpen = true
-    local ped = nearestPed()
 
-    if ped then
-        TaskTurnPedToFaceEntity(cache.ped, ped, 1000)
-        TaskTurnPedToFaceEntity(ped, cache.ped, 1000)
-        gesture(ped, "gesture_hello")
-
-        local from = GetOffsetFromEntityInWorldCoords(cache.ped, 0.45, -0.9, 0.65)
-        local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
-        cam = CreateCamWithParams("DEFAULT_SCRIPTED_CAMERA", from.x, from.y, from.z, 0.0, 0.0, 0.0, 45.0, false, 0)
-        PointCamAtCoord(cam, head.x, head.y, head.z)
-        SetCamActive(cam, true)
-        RenderScriptCams(true, true, 500, true, true)
-    end
+    local ped = getNearestPed()
+    if ped then focusOnPed(ped) end
 
     SetNuiFocus(true, true)
     NuiMessage("npc:open", response.data)
 end
 
-RegisterNUICallback("npc:option", function(data, cb)
-    if not dialogOpen then return cb({ success = false }) end
-
-    local option = type(data) == "table" and data.id or nil
-    local response = lib.callback.await("hype-addictions:server:chat-npc-option", false, option) or { success = false }
-    local ped = nearestPed()
-
-    if response.success and response.data then
-        if option == "buy" and response.data.code then
-            gesture(ped, "gesture_pleased")
-        elseif option == "leave" then
-            gesture(ped, "gesture_displeased")
-        else
-            gesture(ped, "gesture_shrug_soft")
-        end
-    end
-
-    cb(response)
-
-    if option == "leave" then
-        if response.success then Wait(1500) end
-        closeDialog()
-    end
-end)
-
-RegisterNUICallback("npc:close", function(_, cb)
-    closeDialog()
-    cb({ success = true })
-end)
-
 local function clearNpcs()
-    local core = exports['hype-core']
-    for _, ped in ipairs(built.peds) do core:RemovePed(ped) end
-    for _, zone in ipairs(built.zones) do core:RemoveZone(zone) end
+    for i = 1, #built.peds do RemoveFrozenPed(built.peds[i]) end
+    for i = 1, #built.zones do Modules.Client.Target.RemoveZone(built.zones[i]) end
     built = { peds = {}, zones = {}, points = {} }
 
-    if textShown then
-        core:HideTextUI()
-        textShown = false
-    end
+    hideText()
 end
 
 local function buildNpcs(gen)
     local cfg = GetSettings("chat")
     if not cfg or not cfg.enabled or not cfg.referral or not cfg.referral.enabled then return end
 
-    local core = exports['hype-core']
-    local target = UseTarget()
-    local distance = tonumber(GetSettings("general").interaction.distance) or 2.0
+    local referral = cfg.referral
+    local target = ShouldUseTarget()
+    local distance = getInteractionDistance()
     local name = locale("chat_npc_name")
 
-    for index, location in ipairs(cfg.referral.locations or {}) do
+    for index, location in ipairs(referral.locations or {}) do
         local coords = vec4(location.x + 0.0, location.y + 0.0, location.z + 0.0, (location.w or 0) + 0.0)
 
-        if cfg.referral.ped and cfg.referral.ped ~= "" then
-            local ped = core:CreateFreezedPed(cfg.referral.ped, vec4(coords.x, coords.y, coords.z - 1.0, coords.w))
+        if referral.ped and referral.ped ~= "" then
+            local ped = CreateFrozenPed(referral.ped, vec4(coords.x, coords.y, coords.z - 1.0, coords.w))
             if generation ~= gen then
-                if ped then core:RemovePed(ped) end
+                if ped then RemoveFrozenPed(ped) end
                 return
             end
             if ped then
@@ -146,13 +135,13 @@ local function buildNpcs(gen)
 
         if target then
             local zone = ("hype-addictions:chat-npc:%d"):format(index)
-            core:AddBoxZone(zone, coords.xyz, vec3(1.5, 1.5, 2.0), coords.w, {
+            Modules.Client.Target.AddBoxZone(zone, coords.xyz, vec3(1.5, 1.5, 2.0), coords.w, {
                 {
                     name = zone,
                     label = locale("target_chat_npc", name),
                     icon = "fas fa-user-secret",
                     distance = distance,
-                    onSelect = talk,
+                    onSelect = talkToNpc,
                 },
             })
             built.zones[#built.zones + 1] = zone
@@ -162,7 +151,7 @@ local function buildNpcs(gen)
     end
 end
 
-local function rebuild()
+local function rebuildNpcs()
     generation = generation + 1
     local gen = generation
     closeDialog()
@@ -170,65 +159,84 @@ local function rebuild()
     buildNpcs(gen)
 end
 
-AddEventHandler("hype-addictions:settings-changed", function(section)
-    if section == "chat" or section == "general" then rebuild() end
-end)
+---@return boolean near
+---@return integer sleep
+local function findNearPoint()
+    local sleep = 1000
+    local points = built.points
+    if #points == 0 or dialogOpen or IsPhoneOpen() or IsInSession() then return false, sleep end
 
-CreateThread(function()
+    local here = GetEntityCoords(cache.ped)
+    local distance = getInteractionDistance()
+    for i = 1, #points do
+        local gap = #(here - points[i])
+        if gap <= distance then return true, sleep end
+        if gap < 10.0 then sleep = 250 end
+    end
+    return false, sleep
+end
+
+local function watchNpcPoints()
     while true do
-        local sleep = 1000
-        local near = false
+        local near, sleep = findNearPoint()
 
-        if #built.points > 0 and not dialogOpen and not IsPhoneOpen() and not IsInSession() then
-            local here = GetEntityCoords(cache.ped)
-            local distance = tonumber(GetSettings("general").interaction.distance) or 2.0
-            for _, point in ipairs(built.points) do
-                local gap = #(here - point)
-                if gap <= distance then near = true break end
-                if gap < 10.0 then sleep = 250 end
-            end
-        end
-
-        local core = exports['hype-core']
         if near then
             sleep = 0
+            local puff = GetSettings("general").keys.puff
             if not textShown then
-                core:ShowTextUI(locale("textui_chat_npc", GetSettings("general").keys.puff.label, locale("chat_npc_name")))
+                Modules.Client.TextUI.ShowTextUI(locale("textui_chat_npc", puff.label, locale("chat_npc_name")))
                 textShown = true
             end
-            if IsControlJustPressed(0, GetSettings("general").keys.puff.control) then talk() end
-        elseif textShown then
-            core:HideTextUI()
-            textShown = false
+            if IsControlJustPressed(0, puff.control) then talkToNpc() end
+        else
+            hideText()
         end
 
         Wait(sleep)
     end
-end)
+end
 
-CreateThread(function()
+local function buildOnStart()
     Wait(5000)
-    if generation == 0 then rebuild() end
-end)
+    if generation == 0 then rebuildNpcs() end
+end
 
-local CHAT_ACTIONS <const> = {
-    state = "chat-state",
-    register = "chat-register",
-    discover = "chat-discover",
-    ["room-create"] = "chat-room-create",
-    ["room-join"] = "chat-room-join",
-    ["room-leave"] = "chat-room-leave",
-    ["room-kick"] = "chat-room-kick",
-    ["room-members"] = "chat-room-members",
-    history = "chat-history",
-    read = "chat-read",
-    send = "chat-send",
-    listings = "chat-listings",
-    ["listing-create"] = "chat-listing-create",
-    ["listing-delete"] = "chat-listing-delete",
-}
+---@return boolean
+function IsNpcDialogOpen()
+    return dialogOpen
+end
 
-RegisterNUICallback("chat:request", function(data, cb)
+local function onNpcOption(data, cb)
+    if not dialogOpen then return cb({ success = false }) end
+
+    local option = type(data) == "table" and data.id or nil
+    local response = lib.callback.await("hype-addictions:server:chat-npc-option", false, option) or { success = false }
+    local ped = getNearestPed()
+
+    if response.success and response.data then
+        if option == "buy" and response.data.code then
+            playGesture(ped, "gesture_pleased")
+        elseif option == "leave" then
+            playGesture(ped, "gesture_displeased")
+        else
+            playGesture(ped, "gesture_shrug_soft")
+        end
+    end
+
+    cb(response)
+
+    if option == "leave" then
+        if response.success then Wait(1500) end
+        closeDialog()
+    end
+end
+
+local function onNpcClose(_, cb)
+    closeDialog()
+    cb({ success = true })
+end
+
+local function onChatRequest(data, cb)
     local name = type(data) == "table" and CHAT_ACTIONS[data.action]
     if not name or not IsPhoneOpen() then return cb({ success = false, error = locale("error_invalid_action") }) end
 
@@ -238,31 +246,52 @@ RegisterNUICallback("chat:request", function(data, cb)
     local response = lib.callback.await("hype-addictions:server:" .. name, false, args[1], args[2], args[3])
     if type(response) ~= "table" then response = { success = response == true } end
     cb(response)
-end)
+end
 
-RegisterNUICallback("chat:waypoint", function(data, cb)
+local function onChatWaypoint(data, cb)
     local x, y = tonumber(data and data.x), tonumber(data and data.y)
     if x and y then SetNewWaypoint(x + 0.0, y + 0.0) end
     cb({ success = x ~= nil and y ~= nil })
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:chat-message", function(data)
+local function onChatMessage(data)
+    if GetInvokingResource() then return end
     if IsPhoneOpen() then NuiMessage("phone:chat-message", data) end
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:chat-receipt", function(data)
+local function onChatReceipt(data)
+    if GetInvokingResource() then return end
     if IsPhoneOpen() then NuiMessage("phone:chat-receipt", data) end
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:chat-room-removed", function(id)
+local function onChatRoomRemoved(id)
+    if GetInvokingResource() then return end
     if IsPhoneOpen() then NuiMessage("phone:chat-room-removed", { id = id }) end
-end)
+end
 
-AddEventHandler("hype-core:client:player-unloaded", closeDialog)
+local function onSettingsChanged(section)
+    if section == "chat" or section == "general" then rebuildNpcs() end
+end
 
-AddEventHandler("onResourceStop", function(resource)
+local function onResourceStop(resource)
     if resource ~= GetCurrentResourceName() then return end
     if cam then RenderScriptCams(false, false, 0, true, true) end
     if dialogOpen then SetNuiFocus(false, false) end
     clearNpcs()
-end)
+end
+
+RegisterNUICallback("npc:option", onNpcOption)
+RegisterNUICallback("npc:close", onNpcClose)
+RegisterNUICallback("chat:request", onChatRequest)
+RegisterNUICallback("chat:waypoint", onChatWaypoint)
+
+RegisterNetEvent("hype-addictions:client:chat-message", onChatMessage)
+RegisterNetEvent("hype-addictions:client:chat-receipt", onChatReceipt)
+RegisterNetEvent("hype-addictions:client:chat-room-removed", onChatRoomRemoved)
+
+AddEventHandler("hype-addictions:settings-changed", onSettingsChanged)
+AddEventHandler("hype-addictions:client:player-unloaded", closeDialog)
+AddEventHandler("onResourceStop", onResourceStop)
+
+CreateThread(watchNpcPoints)
+CreateThread(buildOnStart)

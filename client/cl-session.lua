@@ -1,31 +1,45 @@
+local SESSION_TEXT <const> = {
+    alcohol = "textui_session_sip",
+    cocaine = "textui_session_snort",
+    heroin = "textui_session_inject",
+}
+
+-- Attack, aim and melee controls blocked while a session runs.
+local BLOCKED_CONTROLS <const> = { 24, 25, 140, 141, 142 }
+
 local session = nil
+local droppedProps = {}
 
-local dropped = {}
-
+---@return boolean
 function IsInSession()
     return session ~= nil
 end
 
-function PickVisual(product)
+---@param product table
+---@return ProductVisual
+local function pickVisual(product)
     if product.bzzz and GetResourceState("bzzz_weeditems") == "started" then
         return product.bzzz
     end
     return product.fallback
 end
 
-local function request(fn, asset)
-    local ok, result = pcall(fn, asset, 5000)
+--- Runs an ox_lib request function, returning nil instead of erroring when the asset can't be loaded.
+local function tryRequest(requestFn, asset)
+    local ok, result = pcall(requestFn, asset, 5000)
     return ok and result or nil
 end
 
-function AttachVisualProps(visual)
+---@param visual ProductVisual
+---@return number[] entities
+local function attachVisualProps(visual)
     local entities = {}
     local ped = cache.ped
 
     for _, prop in ipairs(visual.props or {}) do
         local model = prop.model and joaat(prop.model)
 
-        if model and IsModelInCdimage(model) and request(lib.requestModel, prop.model) then
+        if model and IsModelInCdimage(model) and tryRequest(lib.requestModel, prop.model) then
             local coords = GetEntityCoords(ped)
             local entity = CreateObject(model, coords.x, coords.y, coords.z + 0.2, true, true, false)
             local pos, rot = prop.pos or {}, prop.rot or {}
@@ -44,7 +58,8 @@ function AttachVisualProps(visual)
     return entities
 end
 
-function DeleteVisualProps(entities)
+---@param entities number[]
+local function deleteVisualProps(entities)
     for _, entity in ipairs(entities) do
         if DoesEntityExist(entity) then
             DetachEntity(entity, true, false)
@@ -53,19 +68,24 @@ function DeleteVisualProps(entities)
     end
 end
 
-function PlayVisualAnim(visual, duration)
+---@param visual ProductVisual
+---@param duration number
+local function playVisualAnim(visual, duration)
     local anim = visual.anim
-    if not anim or not anim.dict or not request(lib.requestAnimDict, anim.dict) then return end
+    if not anim or not anim.dict or not tryRequest(lib.requestAnimDict, anim.dict) then return end
 
     TaskPlayAnim(cache.ped, anim.dict, anim.clip, 3.0, 3.0, duration, anim.flag or 49, 0.0, false, false, false)
     RemoveAnimDict(anim.dict)
 end
 
-function StopVisualAnim(visual)
+---@param visual ProductVisual
+local function stopVisualAnim(visual)
     local anim = visual.anim
     if anim and anim.dict then StopAnimTask(cache.ped, anim.dict, anim.clip, 1.0) end
 end
 
+--- Detaches the props so they fall to the ground, and deletes them after a while.
+---@param entities number[]
 local function dropProps(entities)
     local seconds = tonumber(GetSettings("general").session.droppedPropSeconds) or 10
 
@@ -74,68 +94,69 @@ local function dropProps(entities)
             DetachEntity(entity, true, true)
             SetEntityCollision(entity, true, true)
             ActivatePhysics(entity)
-            dropped[entity] = true
+            droppedProps[entity] = true
 
             SetTimeout(seconds * 1000, function()
-                dropped[entity] = nil
+                droppedProps[entity] = nil
                 if DoesEntityExist(entity) then DeleteEntity(entity) end
             end)
         end
     end
 end
 
-local SESSION_TEXT <const> = {
-    alcohol = "textui_session_sip",
-    cocaine = "textui_session_snort",
-    heroin = "textui_session_inject",
-}
-
-local function showText(current)
+local function showSessionText(current)
     local keys = GetSettings("general").keys
     local key = SESSION_TEXT[current.product.substance] or "textui_session"
-    exports['hype-core']:ShowTextUI(locale(key, keys.puff.label, current.left, current.total, keys.drop.label))
+    Modules.Client.TextUI.ShowTextUI(locale(key, keys.puff.label, current.left, current.total, keys.drop.label))
 end
 
+--- Ends the running session. Finished sessions and tools delete their props, anything else drops them.
+---@param reason "finished"|"interrupted"|"dropped"|"blackout"|nil
+---@param notifyServer boolean?
+---@return nil
 function StopSession(reason, notifyServer)
     local current = session
     if not current or current.ending then return end
     current.ending = true
     session = nil
 
-    StopVisualAnim(current.visual)
-    exports['hype-core']:HideTextUI()
+    stopVisualAnim(current.visual)
+    Modules.Client.TextUI.HideTextUI()
 
-    if reason == "finished" then
-        DeleteVisualProps(current.props)
-        Notify(locale("notify_finished"), "success")
-    elseif current.product.kind == "tool" then
-        DeleteVisualProps(current.props)
-        if reason == "interrupted" then Notify(locale("notify_interrupted"), "error") end
+    if reason == "finished" or current.product.kind == "tool" then
+        deleteVisualProps(current.props)
     else
         dropProps(current.props)
-        if reason == "interrupted" then Notify(locale("notify_interrupted"), "error") end
+    end
+
+    if reason == "finished" then
+        Notify(locale("notify_finished"), "success")
+    elseif reason == "interrupted" then
+        Notify(locale("notify_interrupted"), "error")
     end
 
     if notifyServer then TriggerServerEvent("hype-addictions:server:session-stop") end
 end
 
-local function interrupted()
+---@return boolean
+local function isInterrupted()
     local ped = cache.ped
     local options = GetSettings("general").session
 
-    if IsEntityDead(ped) or IsPedCuffed(ped) or exports['hype-core']:GetIsPlayerDead() then return true end
+    if IsEntityDead(ped) or IsPedCuffed(ped) or Framework.Client.GetIsPlayerDead() then return true end
     if options.cancelOnRagdoll and (IsPedRagdoll(ped) or IsPedSwimming(ped) or IsPedFalling(ped)) then return true end
     if not options.allowInVehicle and cache.vehicle then return true end
     return false
 end
 
-lib.callback.register("hype-addictions:client:can-start", function()
-    return not session and not IsBlackedOut() and not interrupted()
-end)
+local function canStartSession()
+    return not session and not IsBlackedOut() and not isInterrupted()
+end
 
-local function puff(current)
+--- Plays one puff and asks the server to count it. Ends the session when the server refuses or it is finished.
+local function takePuff(current)
     current.busy = true
-    PlayVisualAnim(current.visual, -1)
+    playVisualAnim(current.visual, -1)
 
     local endsAt = GetGameTimer() + (tonumber(current.product.puffMs) or 2500)
     while session == current and GetGameTimer() < endsAt do Wait(50) end
@@ -154,55 +175,57 @@ local function puff(current)
     current.left = result.left
 
     if result.finished then return StopSession("finished") end
-    showText(current)
+    showSessionText(current)
 end
 
-local function run(current)
-    CreateThread(function()
-        local nextCheck = 0
+local function disableSessionControls(dropControl)
+    for i = 1, #BLOCKED_CONTROLS do
+        DisableControlAction(0, BLOCKED_CONTROLS[i], true)
+    end
+    DisableControlAction(0, dropControl, true)
+    DisablePlayerFiring(cache.playerId, true)
+end
 
-        while session == current do
-            local keys = GetSettings("general").keys
+--- Runs every frame while `current` is the active session: blocks combat, checks for interruptions and
+--- handles the puff and drop keys.
+local function runSessionLoop(current)
+    local nextCheck = 0
 
-            DisableControlAction(0, 24, true)
-            DisableControlAction(0, 25, true)
-            DisableControlAction(0, 140, true)
-            DisableControlAction(0, 141, true)
-            DisableControlAction(0, 142, true)
-            DisableControlAction(0, keys.drop.control, true)
-            DisablePlayerFiring(cache.playerId, true)
+    while session == current do
+        local keys = GetSettings("general").keys
+        disableSessionControls(keys.drop.control)
 
-            if GetGameTimer() >= nextCheck then
-                nextCheck = GetGameTimer() + 250
-                if interrupted() then
-                    StopSession("interrupted", true)
-                    break
-                end
+        if GetGameTimer() >= nextCheck then
+            nextCheck = GetGameTimer() + 250
+            if isInterrupted() then
+                StopSession("interrupted", true)
+                break
             end
-
-            if not current.busy then
-                if IsControlJustPressed(0, keys.puff.control) then
-                    CreateThread(function() puff(current) end)
-                elseif IsDisabledControlJustPressed(0, keys.drop.control) then
-                    StopSession("dropped", true)
-                    break
-                end
-            end
-
-            Wait(0)
         end
-    end)
+
+        if not current.busy then
+            if IsControlJustPressed(0, keys.puff.control) then
+                CreateThread(function() takePuff(current) end)
+            elseif IsDisabledControlJustPressed(0, keys.drop.control) then
+                StopSession("dropped", true)
+                break
+            end
+        end
+
+        Wait(0)
+    end
 end
 
-RegisterNetEvent("hype-addictions:client:session-start", function(item, product, left)
+local function onSessionStart(item, product, left)
+    if GetInvokingResource() then return end
     if session then StopSession("dropped", false) end
 
-    local visual = PickVisual(product)
+    local visual = pickVisual(product)
     local current = {
         item = item,
         product = product,
         visual = visual,
-        props = AttachVisualProps(visual),
+        props = attachVisualProps(visual),
         left = left,
         total = left,
         seq = 0,
@@ -211,37 +234,48 @@ RegisterNetEvent("hype-addictions:client:session-start", function(item, product,
     }
 
     session = current
-    PlayVisualAnim(visual, -1)
-    showText(current)
-    run(current)
-end)
+    playVisualAnim(visual, -1)
+    showSessionText(current)
+    CreateThread(function() runSessionLoop(current) end)
+end
 
-RegisterNetEvent("hype-addictions:client:session-ended", function(reason)
+local function onSessionEnded(reason)
+    if GetInvokingResource() then return end
     StopSession(reason == "blackout" and "blackout" or "interrupted", false)
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:play-once", function(item, product)
-    local visual = PickVisual(product)
-    local props = AttachVisualProps(visual)
+local function onPlayOnce(_, product)
+    if GetInvokingResource() then return end
+
+    local visual = pickVisual(product)
+    local props = attachVisualProps(visual)
     local duration = tonumber(product.useMs) or 5000
 
-    PlayVisualAnim(visual, duration)
+    playVisualAnim(visual, duration)
     Wait(duration)
-    StopVisualAnim(visual)
-    DeleteVisualProps(props)
-end)
+    stopVisualAnim(visual)
+    deleteVisualProps(props)
+end
 
-AddEventHandler("onResourceStop", function(resource)
+local function onResourceStop(resource)
     if resource ~= GetCurrentResourceName() then return end
 
     if session then
-        StopVisualAnim(session.visual)
-        DeleteVisualProps(session.props)
-        exports['hype-core']:HideTextUI()
+        stopVisualAnim(session.visual)
+        deleteVisualProps(session.props)
+        Modules.Client.TextUI.HideTextUI()
         session = nil
     end
 
-    for entity in pairs(dropped) do
+    for entity in pairs(droppedProps) do
         if DoesEntityExist(entity) then DeleteEntity(entity) end
     end
-end)
+end
+
+lib.callback.register("hype-addictions:client:can-start", canStartSession)
+
+RegisterNetEvent("hype-addictions:client:session-start", onSessionStart)
+RegisterNetEvent("hype-addictions:client:session-ended", onSessionEnded)
+RegisterNetEvent("hype-addictions:client:play-once", onPlayOnce)
+
+AddEventHandler("onResourceStop", onResourceStop)

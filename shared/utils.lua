@@ -1,18 +1,23 @@
 local Config <const> = require "config.config"
 
-local debugStatus <const> = {
-    ["success"] = "^2[SUCCESS]^0",
-    ["error"] = "^1[ERROR]^0",
-    ["warning"] = "^3[WARNING]^0",
-    ["info"] = "^4[INFO]^0",
+local DEBUG_STATUS <const> = {
+    success = "^2[SUCCESS]^0",
+    error = "^1[ERROR]^0",
+    warning = "^3[WARNING]^0",
+    info = "^4[INFO]^0",
 }
 
-local context <const> = IsDuplicityVersion() and "SERVER" or "CLIENT"
+local CONTEXT <const> = IsDuplicityVersion() and "SERVER" or "CLIENT"
 
+--- Prints a debug line when Config.Debug is on. Extra arguments are formatted into the message.
+---@param status "success"|"error"|"warning"|"info"|string
+---@param message any
+---@param ... any
+---@return nil
 function Debug(status, message, ...)
     if not Config.Debug then return end
 
-    local prefix = debugStatus[status] or ("^7[" .. tostring(status) .. "]^0")
+    local prefix = DEBUG_STATUS[status] or ("^7[" .. tostring(status) .. "]^0")
     local body = tostring(message or "")
 
     if select("#", ...) > 0 then
@@ -20,37 +25,52 @@ function Debug(status, message, ...)
         body = ok and formatted or body
     end
 
-    print("[DEBUG:" .. context .. "] " .. prefix .. " " .. body)
+    print("[DEBUG:" .. CONTEXT .. "] " .. prefix .. " " .. body)
 end
 
+--- Splits a string on any of the delimiter characters and trims each part.
+---@param inputString string
+---@param delimiter string
+---@return string[]
 function SplitString(inputString, delimiter)
     local result = {}
-
     local pattern = "([^" .. delimiter .. "]+)"
 
     for match in string.gmatch(inputString, pattern) do
         local trimmedMatch = string.gsub(match, "^%s*(.-)%s*$", "%1")
-        table.insert(result, trimmedMatch)
+        result[#result + 1] = trimmedMatch
     end
 
     return result
 end
 
+---@param value string?
+---@return string
 function TrimString(value)
     return (string.gsub(value or "", "^%s*(.-)%s*$", "%1"))
 end
 
+---@param value number
+---@param decimals integer?
+---@return number
 function Round(value, decimals)
     local multiplier = 10 ^ (decimals or 0)
     return math.floor(value * multiplier + 0.5) / multiplier
 end
 
+---@param value number
+---@param min number
+---@param max number
+---@return number
 function Clamp(value, min, max)
     if value < min then return min end
     if value > max then return max end
     return value
 end
 
+---@param tbl table
+---@param value any
+---@return boolean
 function TableContains(tbl, value)
     for _, v in pairs(tbl) do
         if v == value then return true end
@@ -59,12 +79,18 @@ function TableContains(tbl, value)
     return false
 end
 
+--- Counts every key of a table, not only the array part.
+---@param tbl table
+---@return integer
 function TableSize(tbl)
     local count = 0
     for _ in pairs(tbl) do count = count + 1 end
     return count
 end
 
+---@generic T
+---@param tbl T
+---@return T
 function DeepCopy(tbl)
     if type(tbl) ~= "table" then return tbl end
 
@@ -76,6 +102,10 @@ function DeepCopy(tbl)
     return copy
 end
 
+--- Returns a deep copy of target with the top level keys of source written over it.
+---@param target table
+---@param source table?
+---@return table
 function MergeTable(target, source)
     local result = DeepCopy(target)
 
@@ -86,6 +116,10 @@ function MergeTable(target, source)
     return result
 end
 
+--- Formats an amount with thousands separators, e.g. "$1,234".
+---@param amount number?
+---@param currency string? "$" by default.
+---@return string
 function FormatMoney(amount, currency)
     local formatted = tostring(math.floor(math.abs(amount or 0)))
 

@@ -1,6 +1,6 @@
 local M = {}
 
-local function escape(text)
+local function escapePattern(text)
     return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"))
 end
 
@@ -10,7 +10,7 @@ function M.parse(text, products)
 
     for _, product in ipairs(products or {}) do
         for _, alias in ipairs(product.aliases or {}) do
-            local word = escape(tostring(alias):lower())
+            local word = escapePattern(tostring(alias):lower())
             if word ~= "" and message:find("%f[%w]" .. word .. "%f[%W]") then
                 result.item = product.item
                 break

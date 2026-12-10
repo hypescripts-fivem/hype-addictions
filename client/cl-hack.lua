@@ -23,15 +23,25 @@ local replaced = nil
 local textShown = false
 local generation = 0
 
-local function settings()
+local function getHackSettings()
     return GetSettings("general").phoneHack or {}
 end
 
-local function monitorSettings()
-    local cfg = settings().monitor
+local function getMonitorSettings()
+    local cfg = getHackSettings().monitor
     if type(cfg) ~= "table" or not cfg.model or not cfg.screenDict or not cfg.screenTexture then return DEFAULT_MONITOR end
     if cfg.screenDict == DEFAULT_MONITOR.screenDict and cfg.model ~= DEFAULT_MONITOR.model then return DEFAULT_MONITOR end
     return cfg
+end
+
+local function getForwardFromHeading(heading)
+    return vec3(-math.sin(math.rad(heading)), math.cos(math.rad(heading)), 0.0)
+end
+
+local function hideText()
+    if not textShown then return end
+    Modules.Client.TextUI.HideTextUI()
+    textShown = false
 end
 
 local function ensureDui()
@@ -46,7 +56,7 @@ local function ensureDui()
 end
 
 local function setScreen(on)
-    local cfg = monitorSettings()
+    local cfg = getMonitorSettings()
 
     if replaced and (not on or replaced.dict ~= cfg.screenDict or replaced.texture ~= cfg.screenTexture) then
         RemoveReplaceTexture(replaced.dict, replaced.texture)
@@ -59,30 +69,35 @@ local function setScreen(on)
     end
 end
 
-local function toScreen(action, data)
+local function sendToScreen(action, data)
     if dui then SendDuiMessage(dui, json.encode({ action = action, data = data })) end
 end
 
+local function spawnKeyboard(computer, model)
+    local at = computer.coords - getForwardFromHeading(computer.heading) * 0.28
+    local modelHash = joaat(model)
+    local keyboard = CreateObject(modelHash, at.x, at.y, at.z, false, false, false)
+    SetEntityHeading(keyboard, computer.heading)
+    FreezeEntityPosition(keyboard, true)
+    SetModelAsNoLongerNeeded(modelHash)
+    computer.keyboard = keyboard
+end
+
 local function spawnProps(computer)
-    local cfg = monitorSettings()
+    local cfg = getMonitorSettings()
     if not pcall(lib.requestModel, cfg.model, 5000) then return end
 
     local heading = (computer.heading + (cfg.facesForward and 180.0 or 0.0)) % 360.0
-    local monitor = CreateObject(joaat(cfg.model), computer.coords.x, computer.coords.y, computer.coords.z, false, false, false)
+    local modelHash = joaat(cfg.model)
+    local monitor = CreateObject(modelHash, computer.coords.x, computer.coords.y, computer.coords.z, false, false, false)
     SetEntityHeading(monitor, heading)
     FreezeEntityPosition(monitor, true)
     SetEntityInvincible(monitor, true)
-    SetModelAsNoLongerNeeded(joaat(cfg.model))
+    SetModelAsNoLongerNeeded(modelHash)
     computer.monitor = monitor
 
     if cfg.keyboard and cfg.keyboard ~= "" and pcall(lib.requestModel, cfg.keyboard, 5000) then
-        local forward = vec3(-math.sin(math.rad(computer.heading)), math.cos(math.rad(computer.heading)), 0.0)
-        local at = computer.coords - forward * 0.28
-        local keyboard = CreateObject(joaat(cfg.keyboard), at.x, at.y, at.z, false, false, false)
-        SetEntityHeading(keyboard, computer.heading)
-        FreezeEntityPosition(keyboard, true)
-        SetModelAsNoLongerNeeded(joaat(cfg.keyboard))
-        computer.keyboard = keyboard
+        spawnKeyboard(computer, cfg.keyboard)
     end
 end
 
@@ -92,7 +107,7 @@ local function stopUsing()
 
     SetNuiFocus(false, false)
     NuiMessage("hackos:close", {})
-    toScreen("hackos:idle", { station = settings().station })
+    sendToScreen("hackos:idle", { station = getHackSettings().station })
 
     if cam then
         RenderScriptCams(false, true, 600, true, true)
@@ -104,8 +119,8 @@ local function stopUsing()
     lib.callback.await("hype-addictions:server:hack-finish", false, false)
 end
 
-local function cameraOnMonitor(computer)
-    local cfg = monitorSettings()
+local function pointCameraAtMonitor(computer)
+    local cfg = getMonitorSettings()
     local min, max = GetModelDimensions(joaat(cfg.model))
     local width, height = max.x - min.x, max.z - min.z
 
@@ -125,6 +140,27 @@ local function cameraOnMonitor(computer)
     RenderScriptCams(true, true, 600, true, true)
 end
 
+local function openHackOs(data)
+    SetNuiFocus(true, false)
+    SetNuiFocusKeepInput(false)
+    NuiMessage("hackos:open", {
+        officer = data.officer or "officer",
+        station = data.station or "Police Forensics",
+        phones = data.phones or {},
+        labels = { hint = locale("hackos_hint"), leave = locale("hackos_leave") },
+    })
+end
+
+local function watchComputerUse(computer)
+    while using == computer do
+        if IsEntityDead(cache.ped) or IsPedCuffed(cache.ped) or #(GetEntityCoords(cache.ped) - computer.coords) > 3.0 then
+            stopUsing()
+            break
+        end
+        Wait(250)
+    end
+end
+
 local function useComputer(computer)
     if using or not computer.monitor or IsShopOpen() or IsMeetOpen() or IsAdminOpen() or IsNpcDialogOpen() then return end
     ClosePhone(true)
@@ -137,102 +173,36 @@ local function useComputer(computer)
     setScreen(true)
 
     using = computer
-    if textShown then
-        exports['hype-core']:HideTextUI()
-        textShown = false
-    end
+    hideText()
 
     SetEntityHeading(cache.ped, computer.heading)
     if lib.requestAnimDict(TYPING_DICT, 3000) then
         TaskPlayAnim(cache.ped, TYPING_DICT, TYPING_CLIP, 4.0, -4.0, -1, 1, 0.0, false, false, false)
     end
 
-    cameraOnMonitor(computer)
+    pointCameraAtMonitor(computer)
+    openHackOs(response.data or {})
 
-    SetNuiFocus(true, false)
-    SetNuiFocusKeepInput(false)
-    local data = response.data or {}
-    NuiMessage("hackos:open", {
-        officer = data.officer or "officer",
-        station = data.station or "Police Forensics",
-        phones = data.phones or {},
-        labels = { hint = locale("hackos_hint"), leave = locale("hackos_leave") },
-    })
-
-    CreateThread(function()
-        while using == computer do
-            if IsEntityDead(cache.ped) or IsPedCuffed(cache.ped) or #(GetEntityCoords(cache.ped) - computer.coords) > 3.0 then
-                stopUsing()
-                break
-            end
-            Wait(250)
-        end
-    end)
+    CreateThread(function() watchComputerUse(computer) end)
 end
 
-RegisterNUICallback("hackos:frame", function(frame, cb)
-    if using then toScreen("hackos:frame", frame) end
-    cb({ success = true })
-end)
-
-RegisterNUICallback("hackos:refresh", function(_, cb)
-    local response = lib.callback.await("hype-addictions:server:hack-phones", false) or { success = false }
-    cb(response.success and { success = true, data = { phones = response.data.phones or {} } } or response)
-end)
-
-RegisterNUICallback("hackos:start", function(data, cb)
-    if not using then return cb({ success = false, error = locale("error_invalid_action") }) end
-    cb(lib.callback.await("hype-addictions:server:hack-start", false, type(data) == "table" and data.slot) or { success = false })
-end)
-
-RegisterNUICallback("hackos:launched", function(_, cb)
-    lib.callback.await("hype-addictions:server:hack-launched", false)
-    cb({ success = true, data = {} })
-end)
-
-RegisterNUICallback("hackos:finish", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:hack-finish", false, type(data) == "table" and data.cracked == true) or { success = false })
-end)
-
-RegisterNUICallback("hackos:exit", function(_, cb)
-    cb({ success = true })
-    stopUsing()
-end)
-
-RegisterNUICallback("admin:monitor-position", function(_, cb)
-    local here = GetEntityCoords(cache.ped)
-    local heading = GetEntityHeading(cache.ped)
-    local forward = vec3(-math.sin(math.rad(heading)), math.cos(math.rad(heading)), 0.0)
-    local spot = here + forward * 0.7
-
-    local ray = StartExpensiveSynchronousShapeTestLosProbe(spot.x, spot.y, spot.z + 0.6, spot.x, spot.y, spot.z - 1.5, 1 + 16, cache.ped, 4)
-    local _, hit, point = GetShapeTestResult(ray)
-    local z = hit == 1 and point.z or spot.z - 0.2
-
-    cb({ success = true, data = { x = spot.x, y = spot.y, z = z, w = heading } })
-end)
-
 local function clearComputers()
-    local core = exports['hype-core']
-    for _, zone in ipairs(built.zones) do core:RemoveZone(zone) end
-    for _, computer in ipairs(computers) do
+    for i = 1, #built.zones do Modules.Client.Target.RemoveZone(built.zones[i]) end
+    for i = 1, #computers do
+        local computer = computers[i]
         if computer.monitor and DoesEntityExist(computer.monitor) then DeleteEntity(computer.monitor) end
         if computer.keyboard and DoesEntityExist(computer.keyboard) then DeleteEntity(computer.keyboard) end
     end
     built = { zones = {} }
     computers = {}
-    if textShown then
-        core:HideTextUI()
-        textShown = false
-    end
+    hideText()
 end
 
 local function buildComputers(gen)
-    local cfg = settings()
+    local cfg = getHackSettings()
     if not cfg.enabled then return end
 
-    local core = exports['hype-core']
-    local target = UseTarget()
+    local target = ShouldUseTarget()
     local distance = tonumber(GetSettings("general").interaction.distance) or 2.0
 
     for index, location in ipairs(cfg.locations or {}) do
@@ -250,7 +220,7 @@ local function buildComputers(gen)
 
         if target then
             local zone = ("hype-addictions:hack:%d"):format(index)
-            core:AddBoxZone(zone, computer.coords, vec3(1.0, 1.0, 1.2), computer.heading, {
+            Modules.Client.Target.AddBoxZone(zone, computer.coords, vec3(1.0, 1.0, 1.2), computer.heading, {
                 {
                     name = zone,
                     label = locale("target_hack"),
@@ -265,8 +235,12 @@ local function buildComputers(gen)
     end
 end
 
-local function refresh()
+local function updateAllowed()
     allowed = lib.callback.await("hype-addictions:server:hack-allowed", false) == true
+end
+
+local function refreshComputers()
+    updateAllowed()
     generation = generation + 1
     local gen = generation
     stopUsing()
@@ -275,59 +249,118 @@ local function refresh()
     buildComputers(gen)
 end
 
-AddEventHandler("hype-addictions:settings-changed", function(section)
-    if section == "general" then refresh() end
-end)
-AddEventHandler("hype-core:client:player-loaded", refresh)
-AddEventHandler("hype-core:client:player-job-updated", function()
-    allowed = lib.callback.await("hype-addictions:server:hack-allowed", false) == true
-end)
-AddEventHandler("hype-core:client:player-unloaded", stopUsing)
+local function findNearestComputer()
+    local here = GetEntityCoords(cache.ped)
+    local nearest, nearestDistance = nil, nil
 
-CreateThread(function()
-    Wait(5000)
-    if generation == 0 then refresh() end
-end)
+    for i = 1, #computers do
+        local computer = computers[i]
+        local gap = #(here - computer.coords)
+        if not nearestDistance or gap < nearestDistance then nearest, nearestDistance = computer, gap end
+    end
 
-CreateThread(function()
+    return nearest, nearestDistance
+end
+
+local function watchComputers()
     while true do
         local sleep = #computers > 0 and 500 or 2000
-        local here = GetEntityCoords(cache.ped)
-        local nearest, nearestDistance = nil, nil
-
-        for _, computer in ipairs(computers) do
-            local gap = #(here - computer.coords)
-            if not nearestDistance or gap < nearestDistance then nearest, nearestDistance = computer, gap end
-        end
+        local nearest, nearestDistance = findNearestComputer()
 
         local near = nearest ~= nil and nearestDistance <= SCREEN_DISTANCE
         if near ~= (replaced ~= nil) or using then setScreen(near or using ~= nil) end
 
-        local core = exports['hype-core']
-        local distance = tonumber(GetSettings("general").interaction.distance) or 2.0
-        if near and not UseTarget() and allowed and not using and not IsPhoneOpen() and nearestDistance <= distance + 0.5 then
+        local general = GetSettings("general")
+        local distance = tonumber(general.interaction.distance) or 2.0
+        if near and not ShouldUseTarget() and allowed and not using and not IsPhoneOpen() and nearestDistance <= distance + 0.5 then
             sleep = 0
             if not textShown then
-                core:ShowTextUI(locale("textui_hack", GetSettings("general").keys.puff.label))
+                Modules.Client.TextUI.ShowTextUI(locale("textui_hack", general.keys.puff.label))
                 textShown = true
             end
-            if IsControlJustPressed(0, GetSettings("general").keys.puff.control) then
+            if IsControlJustPressed(0, general.keys.puff.control) then
                 CreateThread(function() useComputer(nearest) end)
             end
-        elseif textShown then
-            core:HideTextUI()
-            textShown = false
+        else
+            hideText()
         end
 
         Wait(sleep)
     end
-end)
+end
 
-AddEventHandler("onResourceStop", function(resource)
+local function buildOnStart()
+    Wait(5000)
+    if generation == 0 then refreshComputers() end
+end
+
+local function onHackOsFrame(frame, cb)
+    if using then sendToScreen("hackos:frame", frame) end
+    cb({ success = true })
+end
+
+local function onHackOsRefresh(_, cb)
+    local response = lib.callback.await("hype-addictions:server:hack-phones", false) or { success = false }
+    cb(response.success and { success = true, data = { phones = response.data.phones or {} } } or response)
+end
+
+local function onHackOsStart(data, cb)
+    if not using then return cb({ success = false, error = locale("error_invalid_action") }) end
+    cb(lib.callback.await("hype-addictions:server:hack-start", false, type(data) == "table" and data.slot) or { success = false })
+end
+
+local function onHackOsLaunched(_, cb)
+    lib.callback.await("hype-addictions:server:hack-launched", false)
+    cb({ success = true, data = {} })
+end
+
+local function onHackOsFinish(data, cb)
+    cb(lib.callback.await("hype-addictions:server:hack-finish", false, type(data) == "table" and data.cracked == true) or { success = false })
+end
+
+local function onHackOsExit(_, cb)
+    cb({ success = true })
+    stopUsing()
+end
+
+local function onAdminMonitorPosition(_, cb)
+    local here = GetEntityCoords(cache.ped)
+    local heading = GetEntityHeading(cache.ped)
+    local spot = here + getForwardFromHeading(heading) * 0.7
+
+    local ray = StartExpensiveSynchronousShapeTestLosProbe(spot.x, spot.y, spot.z + 0.6, spot.x, spot.y, spot.z - 1.5, 1 + 16, cache.ped, 4)
+    local _, hit, point = GetShapeTestResult(ray)
+    local z = hit == 1 and point.z or spot.z - 0.2
+
+    cb({ success = true, data = { x = spot.x, y = spot.y, z = z, w = heading } })
+end
+
+local function onSettingsChanged(section)
+    if section == "general" then refreshComputers() end
+end
+
+local function onResourceStop(resource)
     if resource ~= GetCurrentResourceName() then return end
     if cam then RenderScriptCams(false, false, 0, true, true) end
     if using then SetNuiFocus(false, false) end
     setScreen(false)
     clearComputers()
     if dui then DestroyDui(dui) end
-end)
+end
+
+RegisterNUICallback("hackos:frame", onHackOsFrame)
+RegisterNUICallback("hackos:refresh", onHackOsRefresh)
+RegisterNUICallback("hackos:start", onHackOsStart)
+RegisterNUICallback("hackos:launched", onHackOsLaunched)
+RegisterNUICallback("hackos:finish", onHackOsFinish)
+RegisterNUICallback("hackos:exit", onHackOsExit)
+RegisterNUICallback("admin:monitor-position", onAdminMonitorPosition)
+
+AddEventHandler("hype-addictions:settings-changed", onSettingsChanged)
+AddEventHandler("hype-addictions:client:player-loaded", refreshComputers)
+AddEventHandler("hype-addictions:client:player-job-updated", updateAllowed)
+AddEventHandler("hype-addictions:client:player-unloaded", stopUsing)
+AddEventHandler("onResourceStop", onResourceStop)
+
+CreateThread(buildOnStart)
+CreateThread(watchComputers)

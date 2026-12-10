@@ -1,7 +1,13 @@
 return {
-    -- These three are read from this file only; changing them needs a restart
+    -- Everything down to General is read from this file only; changing it needs a restart
     Debug = false,
     AutoRunSQL = true, -- runs INSTALL/install.sql on resource start
+
+    -- Bridges: "auto" picks the first running resource of the supported list
+    Framework = "auto",     -- "auto" | "qbx_core" | "qb-core" | "es_extended"
+    Inventory = "auto",     -- "auto" | "ox_inventory" | "qb-inventory" | "ps-inventory" | "jpr-inventory"
+    Notifications = "auto", -- "auto" | "okokNotify" | "ps-ui" | "ox_lib"
+    TextUI = "auto",        -- "auto" | "jg-textui" | "okokTextUI" | "ps-ui" | "ox_lib" | "qb-core"
 
     Commands = {
         Menu = {
@@ -32,7 +38,7 @@ return {
         },
 
         interaction = {
-            target = true,     -- use ox_target / qb-target through hype-core when one is running, TextUI otherwise
+            target = true,     -- use ox_target / qb-target when one is running, text UI otherwise
             distance = 2.0,    -- how close the player must be to open a shop
             maxDistance = 4.0, -- the server rejects purchases from further than this
         },

@@ -2,7 +2,7 @@ lib.locale()
 
 Config = require "config.config"
 
-local defaultSources <const> = {
+local DEFAULT_SOURCES <const> = {
     general = function() return Config.General end,
     substances = function() return require "config.substances" end,
     products = function() return require "config.products" end,
@@ -14,10 +14,15 @@ local defaultSources <const> = {
 
 SettingsSections = { "general", "substances", "products", "medicines", "shops", "dealers", "chat" }
 
+---@param section string
+---@return boolean
 function IsSettingsSection(section)
-    return defaultSources[section] ~= nil
+    return DEFAULT_SOURCES[section] ~= nil
 end
 
+--- Returns a fresh copy of the config file defaults of a settings section.
+---@param section SettingsSection
+---@return table
 function LoadDefaultSettings(section)
-    return lib.table.deepclone(defaultSources[section]())
+    return lib.table.deepclone(DEFAULT_SOURCES[section]())
 end

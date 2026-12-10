@@ -1,5 +1,5 @@
 -- Add these to the QBShared.Items table in qb-core/shared/items.lua (qb-inventory, ps-inventory, jpr-inventory, ...).
--- useable: item use is registered by hype-addictions through hype-core (framework usable items).
+-- useable: item use is registered by hype-addictions as framework usable items.
 
 hype_joint = { name = 'hype_joint', label = 'Joint', weight = 10, type = 'item', image = 'hype_joint.png', unique = false, useable = true, shouldClose = true, description = 'Rolled and ready. 10 puffs.' },
 hype_glasspipe = { name = 'hype_glasspipe', label = 'Glass pipe', weight = 50, type = 'item', image = 'hype_glasspipe.png', unique = false, useable = true, shouldClose = true, description = 'Needs ground cannabis.' },

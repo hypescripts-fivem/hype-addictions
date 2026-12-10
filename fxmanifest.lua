@@ -10,21 +10,27 @@ version '1.0.0'
 dependencies {
     'ox_lib',
     'oxmysql',
-    'hype-core',
 }
 
 shared_scripts {
     '@ox_lib/init.lua',
     'shared/utils.lua',
     'shared/main.lua',
+    'frameworks/main.lua',
+    'modules/main.lua',
 }
 
 client_scripts {
+    'frameworks/**/cl-main.lua',
+    'modules/**/cl-main.lua',
     'client/*.lua',
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
+    'frameworks/**/sv-main.lua',
+    'modules/inventory/main.lua',
+    'modules/**/sv-main.lua',
     'server/*.lua',
 }
 
@@ -34,6 +40,8 @@ escrow_ignore {
     'shared/*.lua',
     'shared/**/*.lua',
     'server/*.lua',
+    'frameworks/**/*.lua',
+    'modules/**/*.lua',
     'INSTALL/*.sql',
     'locales/*.json',
 }

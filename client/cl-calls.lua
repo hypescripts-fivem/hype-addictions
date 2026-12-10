@@ -1,5 +1,19 @@
 local currentCall = nil
 
+---@param data any
+---@return boolean
+local function isCurrentCall(data)
+    return currentCall ~= nil and type(data) == "table" and data.id == currentCall.id
+end
+
+--- Awaits a call server callback, answering { success = false } when it returns nothing.
+---@param name string Server callback name without the "hype-addictions:server:" prefix.
+---@return table response
+local function awaitCallCallback(name, ...)
+    return lib.callback.await("hype-addictions:server:" .. name, false, ...) or { success = false }
+end
+
+---@return table? call A copy of the current call for the NUI, nil when not in a call.
 function GetCurrentCall()
     if not currentCall then return nil end
     return {
@@ -13,32 +27,42 @@ function GetCurrentCall()
     }
 end
 
+---@return boolean
 function IsInPhoneCall()
     return currentCall ~= nil and currentCall.state == "active"
 end
 
+---@param id any
+---@param number string
+---@return nil
 function SetOutgoingCall(id, number)
     currentCall = { id = id, role = "out", number = number, state = "ringing" }
 end
 
-RegisterNetEvent("hype-addictions:client:call-incoming", function(data)
+local function onCallIncoming(data)
+    if GetInvokingResource() then return end
     if type(data) ~= "table" then return end
+
     currentCall = { id = data.id, role = "in", number = data.number or "", state = "ringing" }
     NuiMessage("phone:call-incoming", currentCall)
 
     if not IsPhoneOpen() then Notify(locale("notify_call_incoming", currentCall.number), "inform") end
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:call-active", function(data)
-    if not currentCall or type(data) ~= "table" or data.id ~= currentCall.id then return end
+local function onCallActive(data)
+    if GetInvokingResource() then return end
+    if not isCurrentCall(data) then return end
+
     currentCall.state = "active"
     currentCall.startedAt = GetGameTimer()
     NuiMessage("phone:call-active", { id = data.id })
     if IsPhoneOpen() then SetPhoneAnim("call") end
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:call-ended", function(data)
-    if not currentCall or type(data) ~= "table" or data.id ~= currentCall.id then return end
+local function onCallEnded(data)
+    if GetInvokingResource() then return end
+    if not isCurrentCall(data) then return end
+
     local ended = currentCall
     currentCall = nil
 
@@ -51,44 +75,63 @@ RegisterNetEvent("hype-addictions:client:call-ended", function(data)
     if ended.role == "in" and data.reason == "no_answer" and ended.state == "ringing" then
         Notify(locale("notify_call_missed", ended.number), "error")
     end
-end)
+end
 
-RegisterNetEvent("hype-addictions:client:call-peer-muted", function(data)
+local function onCallPeerMuted(data)
+    if GetInvokingResource() then return end
     if type(data) ~= "table" or type(data.player) ~= "number" then return end
-    pcall(function() exports['hype-core']:SetCallPeerMuted(data.player, data.muted == true, not data.ended) end)
-end)
 
-RegisterNetEvent("hype-addictions:client:call-hold", function(data)
-    if not currentCall or type(data) ~= "table" or data.id ~= currentCall.id then return end
+    pcall(Modules.Client.Voice.SetCallPeerMuted, data.player, data.muted == true, not data.ended)
+end
+
+local function onCallHold(data)
+    if GetInvokingResource() then return end
+    if not isCurrentCall(data) then return end
+
     currentCall.held = data.held == true
     currentCall.heldByMe = data.held == true and data.mine == true
     NuiMessage("phone:call-hold", { id = data.id, held = currentCall.held, mine = currentCall.heldByMe })
-end)
+end
 
-RegisterNUICallback("phone:call-hold", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-hold", false, data and data.id, data and data.held == true) or { success = false })
-end)
+local function onNuiCallHold(data, cb)
+    cb(awaitCallCallback("call-hold", data and data.id, data and data.held == true))
+end
 
-RegisterNUICallback("phone:call-mute", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-mute", false, data and data.id, data and data.muted == true) or { success = false })
-end)
+local function onNuiCallMute(data, cb)
+    cb(awaitCallCallback("call-mute", data and data.id, data and data.muted == true))
+end
 
-RegisterNUICallback("phone:call-speaker", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-speaker", false, data and data.id, data and data.on == true) or { success = false })
-end)
+local function onNuiCallSpeaker(data, cb)
+    cb(awaitCallCallback("call-speaker", data and data.id, data and data.on == true))
+end
 
-RegisterNUICallback("phone:call-answer", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-answer", false, data and data.id) or { success = false })
-end)
+local function onNuiCallAnswer(data, cb)
+    cb(awaitCallCallback("call-answer", data and data.id))
+end
 
-RegisterNUICallback("phone:call-decline", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-decline", false, data and data.id) or { success = false })
-end)
+local function onNuiCallDecline(data, cb)
+    cb(awaitCallCallback("call-decline", data and data.id))
+end
 
-RegisterNUICallback("phone:call-hangup", function(data, cb)
-    cb(lib.callback.await("hype-addictions:server:call-hangup", false, data and data.id) or { success = false })
-end)
+local function onNuiCallHangup(data, cb)
+    cb(awaitCallCallback("call-hangup", data and data.id))
+end
 
-AddEventHandler("hype-core:client:player-unloaded", function()
+local function onPlayerUnloaded()
     currentCall = nil
-end)
+end
+
+RegisterNetEvent("hype-addictions:client:call-incoming", onCallIncoming)
+RegisterNetEvent("hype-addictions:client:call-active", onCallActive)
+RegisterNetEvent("hype-addictions:client:call-ended", onCallEnded)
+RegisterNetEvent("hype-addictions:client:call-peer-muted", onCallPeerMuted)
+RegisterNetEvent("hype-addictions:client:call-hold", onCallHold)
+
+RegisterNUICallback("phone:call-hold", onNuiCallHold)
+RegisterNUICallback("phone:call-mute", onNuiCallMute)
+RegisterNUICallback("phone:call-speaker", onNuiCallSpeaker)
+RegisterNUICallback("phone:call-answer", onNuiCallAnswer)
+RegisterNUICallback("phone:call-decline", onNuiCallDecline)
+RegisterNUICallback("phone:call-hangup", onNuiCallHangup)
+
+AddEventHandler("hype-addictions:client:player-unloaded", onPlayerUnloaded)

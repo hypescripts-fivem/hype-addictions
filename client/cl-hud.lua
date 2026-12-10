@@ -1,7 +1,11 @@
-local showAllUntil = 0
-local lastSent = nil
+local MENU_COMMAND <const> = Config.Commands.Menu
 
-function RefreshHud()
+local showAllUntil = 0
+local lastSent
+
+--- Sends the addiction bars to the HUD: every bar while the menu command is active, otherwise only the
+--- ones in withdrawal. Skips the NUI message when nothing changed.
+local function refreshHud()
     local substances = GetSettings("substances")
     local showAll = GetGameTimer() < showAllUntil
     local bars = {}
@@ -22,26 +26,29 @@ function RefreshHud()
     NuiMessage("hud:set", { bars = bars })
 end
 
-AddEventHandler("hype-addictions:state-changed", RefreshHud)
+local function onSettingsChanged(section)
+    if section == "substances" then refreshHud() end
+end
 
-AddEventHandler("hype-addictions:settings-changed", function(section)
-    if section == "substances" then RefreshHud() end
-end)
-
-RegisterCommand(Config.Commands.Menu.name, function()
+local function onMenuCommand()
     if #Addictions == 0 then
         return Notify(locale("notify_no_addictions"), "inform")
     end
 
     local seconds = tonumber(GetSettings("general").hudCommandSeconds) or 5
     showAllUntil = GetGameTimer() + seconds * 1000
-    RefreshHud()
+    refreshHud()
 
-    SetTimeout(seconds * 1000 + 50, RefreshHud)
-end, false)
-
-if Config.Commands.Menu.key then
-    RegisterKeyMapping(Config.Commands.Menu.name, Config.Commands.Menu.help, "keyboard", Config.Commands.Menu.key)
+    SetTimeout(seconds * 1000 + 50, refreshHud)
 end
 
-TriggerEvent("chat:addSuggestion", "/" .. Config.Commands.Menu.name, Config.Commands.Menu.help)
+AddEventHandler("hype-addictions:state-changed", refreshHud)
+AddEventHandler("hype-addictions:settings-changed", onSettingsChanged)
+
+RegisterCommand(MENU_COMMAND.name, onMenuCommand, false)
+
+if MENU_COMMAND.key then
+    RegisterKeyMapping(MENU_COMMAND.name, MENU_COMMAND.help, "keyboard", MENU_COMMAND.key)
+end
+
+TriggerEvent("chat:addSuggestion", "/" .. MENU_COMMAND.name, MENU_COMMAND.help)

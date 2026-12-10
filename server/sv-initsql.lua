@@ -24,7 +24,10 @@ local function parseStatements(content)
     return statements
 end
 
-function initSQL(callback)
+---Runs INSTALL/install.sql in one transaction when Config.AutoRunSQL is on.
+---@param callback? fun() called after the statements ran
+---@return boolean ran
+function InitSQL(callback)
     if not Config.AutoRunSQL then
         return false
     end

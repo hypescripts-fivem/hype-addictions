@@ -13,7 +13,7 @@ Every value can be changed live from an in-game admin panel, with no restart.
 
 ![FiveM](https://img.shields.io/badge/FiveM-cerulean-f40552?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.4-2c2d72?style=flat-square&logo=lua)
-![Frameworks](https://img.shields.io/badge/ESX%20·%20QB%20·%20QBX-via%20hype--core-3b82f6?style=flat-square)
+![Frameworks](https://img.shields.io/badge/ESX%20·%20QB%20·%20QBX-auto%20detected-3b82f6?style=flat-square)
 ![Version](https://img.shields.io/badge/version-1.0.0-22c55e?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL--3.0-eab308?style=flat-square)
 
@@ -48,6 +48,7 @@ This project is free and will stay that way. If it saved you some time and you'd
 | **Breathalyzer & drug test** | Police and EMS can test a player who agrees with a reusable breathalyzer and a single-use saliva test, each with its own animated device screen. Blood alcohol rises with every sip and clears over time. |
 | **HYPE OS phone forensics** | Officers crack a seized phone's PIN on a forensic laptop, typing bypass keys against the clock in a terminal drawn on the in-game screen. Wrong keys cost lives, failed attempts lock the phone for a while and suspiciously fast cracks are rejected. |
 | **Admin panel** | Overview of addicted, online, withdrawing and treated players and phone / deal stats. Search online and offline players and edit their bars, counters and treatments. Substances, products, medicines, shops, dealers, HSChat and general settings apply instantly, and every tab can be reset to the config defaults. |
+| **Built-in bridges** | Framework, inventory, money, target, text UI, notification and voice bridges ship inside the resource, no extra core resource needed. Dealers can be paid in cash, bank, black money or any item. |
 | **Server-authoritative** | Purchases, deals, prices, distances, test results and phone cracks are validated on the server. Dealers carry no goods, and only the player who made a deal can complete it. |
 
 ## Screenshots
@@ -126,12 +127,15 @@ This project is free and will stay that way. If it saved you some time and you'd
 
 | Type | Supported | Notes |
 | --- | --- | --- |
-| Required | [`hype-core`](https://github.com/hypescripts-fivem/hype-core), [`ox_lib`](https://github.com/overextended/ox_lib/releases/latest), [`oxmysql`](https://github.com/overextended/oxmysql/releases/latest) | Hard dependencies |
+| Required | [`ox_lib`](https://github.com/overextended/ox_lib/releases/latest), [`oxmysql`](https://github.com/overextended/oxmysql/releases/latest) | Hard dependencies |
 | Server | OneSync, artifact 7290+ | Must be enabled |
 | Database | MySQL 8.0+ or MariaDB 10.2+ | |
-| Framework | `qbx_core`, `qb-core`, `es_extended` | Through hype-core |
-| Inventory | `ox_inventory` or qb style inventories | Through hype-core |
-| Target | `ox_target`, `qb-target` | Optional, TextUI is used otherwise |
+| Framework | `qbx_core`, `qb-core`, `es_extended` | Detected in this order |
+| Inventory | `ox_inventory`, `ps-inventory`, `jpr-inventory`, `qb-inventory` | Detected in this order. qb style inventories need `qb-core` or `qbx_core` |
+| Target | `ox_target`, `qb-target` | Optional, text UI is used otherwise |
+| Text UI | `jg-textui`, `okokTextUI`, `ps-ui`, `ox_lib`, `qb-core` | Picks the first one running, else `ox_lib` |
+| Notifications | `okokNotify`, `ps-ui`, `ox_lib` | Picks the first one running, else `ox_lib` |
+| Voice | `pma-voice`, `saltychat` | Needed for phone calls |
 | Props | `bzzz_weeditems` | Optional, for the weed props and animations |
 
 ## Installation
@@ -149,7 +153,6 @@ ensure oxmysql
 ensure qbx_core          # or qb-core / es_extended
 ensure ox_inventory      # or your inventory
 ensure ox_target         # or qb-target (optional)
-ensure hype-core
 ensure hype-addictions
 ```
 
@@ -182,7 +185,7 @@ Copy `INSTALL/item-images/*.png` to `ox_inventory/web/images/`.
 <details>
 <summary><b>qb-inventory / ps-inventory / jpr-inventory</b></summary>
 
-Add the content of [`INSTALL/qb_inventory.md`](INSTALL/qb_inventory.md) to `qb-core/shared/items.lua`. Usable items are registered through hype-core.
+Add the content of [`INSTALL/qb_inventory.md`](INSTALL/qb_inventory.md) to `qb-core/shared/items.lua`. Usable items are registered through the framework.
 
 ```lua
 hype_joint = { name = 'hype_joint', label = 'Joint', weight = 10, type = 'item', image = 'hype_joint.png', unique = false, useable = true, shouldClose = true, description = 'Rolled and ready. 10 puffs.' },
@@ -207,7 +210,7 @@ Everything lives in [`config/`](config). Values marked *live* are only defaults:
 
 | File | Description |
 | --- | --- |
-| [`config.lua`](config/config.lua) | Commands, keys, session rules, tick and save intervals, test kits and phone forensics (*live*, except `Debug`, `AutoRunSQL` and `Commands`) |
+| [`config.lua`](config/config.lua) | Bridges (`Framework`, `Inventory`, `Notifications`, `TextUI`), commands, keys, session rules, tick and save intervals, test kits and phone forensics (*live*, except the bridges, `Debug`, `AutoRunSQL` and `Commands`) |
 | [`substances.lua`](config/substances.lua) | Bars, drain, withdrawal stages and overdose limits per substance (*live*) |
 | [`products.lua`](config/products.lua) | Usable items: substance, amount per use, puffs / sips, animations and props (*live*) |
 | [`medicines.lua`](config/medicines.lua) | Treatments, doses and side effects (*live*) |
@@ -256,7 +259,17 @@ end
 | --- | --- | --- |
 | `useItem(event, item, inventory, slot)` | server | Item use handler for ox_inventory's `server.export` |
 
-Framework, inventory, money, target and notification bridges come from [`hype-core`](https://github.com/hypescripts-fivem/hype-core).
+The bridges are open so you can adapt them to your server:
+
+| Path | Description |
+| --- | --- |
+| [`frameworks/main.lua`](frameworks/main.lua) | Framework detection |
+| `frameworks/<name>/sv-main.lua` | Identifier, name, job, money accounts, admin check and usable items per framework |
+| `frameworks/<name>/cl-main.lua` | Dead / downed state and load, unload and job events per framework |
+| [`modules/inventory/main.lua`](modules/inventory/main.lua) | Inventory detection |
+| `modules/inventory/<name>/sv-main.lua` | Item count, add, remove, slots and metadata per inventory |
+| `modules/target/` | ox_target / qb-target |
+| `modules/textui/`, `modules/notify/`, `modules/voice/` | Text UI, notifications and phone call voice |
 
 <details>
 <summary><b>Structure</b></summary>
@@ -264,6 +277,8 @@ Framework, inventory, money, target and notification bridges come from [`hype-co
 ```
 config/                  substances, products, medicines, shops, dealers, chat, dispatch, logs
 shared/logic/            addiction, effects, negotiation, purity and treatment math
+frameworks/              framework detection and qbx_core / qb-core / es_extended bridges
+modules/                 inventory, target, text UI, notify and voice bridges
 client/                  sessions, effects, HUD, phone, calls, meetings, shops, tests, HYPE OS, admin
 server/                  state, sessions, dealers, phone, calls, HSChat, shops, medicine, tests, admin, validation
 INSTALL/                 ox_inventory and qb-core item definitions, item images, SQL
