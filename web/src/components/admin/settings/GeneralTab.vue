@@ -2,7 +2,6 @@
     <div class="flex flex-col gap-3">
         <SettingsCard
             title="Keys"
-            :icon="Keyboard"
             description="Control ids from docs.fivem.net/docs/game-references/controls. The label is what the TextUI shows."
         >
             <div class="grid grid-cols-4 gap-3">
@@ -13,7 +12,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="Using" :icon="Cigarette" description="Where players can smoke or drink and what stops them.">
+        <SettingsCard title="Using" description="Where players can smoke or drink and what stops them">
             <SettingRow label="Allow in vehicles" :description="t('admin_help_allow_vehicle')">
                 <Switch v-model="draft.session.allowInVehicle" />
             </SettingRow>
@@ -25,7 +24,7 @@
             </SettingRow>
         </SettingsCard>
 
-        <SettingsCard title="Shops" :icon="Store" description="How players open a shop.">
+        <SettingsCard title="Shops" description="How players open a shop">
             <SettingRow label="Use target" :description="t('admin_help_use_target')">
                 <Switch v-model="draft.interaction.target" />
             </SettingRow>
@@ -35,7 +34,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="Timing" :icon="Timer" description="How often bars update and get saved.">
+        <SettingsCard title="Timing" description="How often bars update and get saved">
             <div class="grid grid-cols-3 gap-3">
                 <NumberField v-model="draft.tickSeconds" label="Bar update every (s)" :hint="t('admin_help_tick_seconds')" :min="5" :max="600" />
                 <NumberField v-model="draft.saveMinutes" label="Save every (min)" :hint="t('admin_help_save_minutes')" :min="1" :max="60" />
@@ -43,7 +42,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="Test kits" :icon="TestTube" description="Breathalyzer and drug test. They show recent use, not addiction.">
+        <SettingsCard title="Test kits" description="Breathalyzer and drug test. They show recent use, not addiction.">
             <SettingsGroup title="Items & jobs">
                 <TextField
                     :model-value="(draft.tests.jobs ?? []).join(', ')" label="Jobs that can test (comma separated)" :hint="t('admin_help_test_jobs')"
@@ -72,7 +71,7 @@
             </SettingsGroup>
         </SettingsCard>
 
-        <SettingsCard v-if="draft.phoneHack" title="Phone forensics" :icon="LaptopMinimal" :description="t('admin_help_phone_hack')">
+        <SettingsCard v-if="draft.phoneHack" title="Phone forensics" :description="t('admin_help_phone_hack')">
             <template #actions><Switch v-model="draft.phoneHack.enabled" label="Enabled" /></template>
 
             <SettingsGroup title="Who and how hard">
@@ -125,7 +124,7 @@
 <script setup lang="ts">
 import { t } from "@/stores/i18n";
 import { watchEffect } from "vue";
-import { Cigarette, Keyboard, LaptopMinimal, MapPin, Store, TestTube, Timer } from "@lucide/vue";
+import { MapPin } from "@lucide/vue";
 import { Button, Switch } from "@vezironi/veyra-ui";
 import SettingRow from "@/components/SettingRow.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";

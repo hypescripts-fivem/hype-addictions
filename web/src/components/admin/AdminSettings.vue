@@ -1,18 +1,18 @@
 <template>
     <div class="flex gap-5 pb-24">
-        <nav class="sticky top-0 flex w-48 shrink-0 flex-col gap-4 self-start" aria-label="Settings sections">
+        <nav class="sticky top-0 flex w-48 shrink-0 flex-col gap-6 self-start" aria-label="Settings sections">
             <div v-for="group in groups" :key="group.label" class="flex flex-col gap-0.5">
-                <p class="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-text-faint uppercase">{{ group.label }}</p>
+                <p class="px-3 pb-2 text-xs text-text-faint">{{ group.label }}</p>
                 <button
                     v-for="item in group.items"
                     :key="item.value"
                     type="button"
                     :aria-current="tab === item.value ? 'page' : undefined"
                     :class="[
-                        'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors',
+                        'flex h-9 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         tab === item.value
-                            ? 'bg-bg-muted-hover font-medium text-text-primary'
+                            ? 'bg-bg-muted text-text-primary'
                             : 'text-text-muted hover:bg-bg-muted hover:text-text-primary',
                     ]"
                     @click="tab = item.value"
@@ -26,13 +26,13 @@
         <div class="flex min-w-0 flex-1 flex-col gap-4">
             <header class="flex items-center gap-3">
                 <div class="min-w-0 leading-tight">
-                    <h2 class="text-base font-semibold text-text-primary">{{ current.label }}</h2>
+                    <h2 class="text-base font-medium text-text-primary">{{ current.label }}</h2>
                     <p class="text-xs text-text-faint">{{ current.description }}</p>
                 </div>
 
                 <div class="ml-auto flex shrink-0 items-center gap-2">
-                    <Badge v-if="admin.overridden[tab]" variant="outline">Edited in game</Badge>
-                    <Badge v-else variant="muted">Config file defaults</Badge>
+                    <Tag v-if="admin.overridden[tab]" variant="default">Edited in game</Tag>
+                    <Tag v-else>Config file defaults</Tag>
                     <Button
                         size="sm"
                         :variant="confirmReset ? 'danger' : 'outline'"
@@ -54,8 +54,9 @@
 <script setup lang="ts">
 import { computed, ref, watch, type Component } from "vue";
 import { FlaskConical, Handshake, MessagesSquare, Package, Pill, RotateCcw, SlidersHorizontal, Store } from "@lucide/vue";
-import { Badge, Button } from "@vezironi/veyra-ui";
+import { Button } from "@vezironi/veyra-ui";
 import SaveBar from "@/components/SaveBar.vue";
+import Tag from "@/components/Tag.vue";
 import GeneralTab from "@/components/admin/settings/GeneralTab.vue";
 import SubstancesTab from "@/components/admin/settings/SubstancesTab.vue";
 import ProductsTab from "@/components/admin/settings/ProductsTab.vue";
@@ -78,28 +79,28 @@ const groups: { label: string; items: SectionItem[] }[] = [
     {
         label: "Addiction",
         items: [
-            { value: "substances", label: "Substances", description: "Addiction, withdrawal, overdose and effects of each substance.", icon: FlaskConical },
-            { value: "products", label: "Products", description: "Items that feed an addiction: joints, tools, edibles and grinders.", icon: Package },
-            { value: "medicines", label: "Medicines", description: "Items that treat an addiction.", icon: Pill },
+            { value: "substances", label: "Substances", description: "Addiction, withdrawal, overdose and effects of each substance", icon: FlaskConical },
+            { value: "products", label: "Products", description: "Items that feed an addiction: joints, tools, edibles and grinders", icon: Package },
+            { value: "medicines", label: "Medicines", description: "Items that treat an addiction", icon: Pill },
         ],
     },
     {
         label: "Economy",
         items: [
-            { value: "shops", label: "Shops", description: "Stock, prices, shopkeepers and locations of each shop.", icon: Store },
-            { value: "dealers", label: "Dealers", description: "Burner phone, SIM cards, deals and the dealers players can text.", icon: Handshake },
+            { value: "shops", label: "Shops", description: "Stock, prices, shopkeepers and locations of each shop", icon: Store },
+            { value: "dealers", label: "Dealers", description: "Burner phone, SIM cards, deals and the dealers players can text", icon: Handshake },
         ],
     },
     {
         label: "Phone",
         items: [
-            { value: "chat", label: "HSChat", description: "The anonymous chat app, its referral NPC and moderation.", icon: MessagesSquare },
+            { value: "chat", label: "HSChat", description: "The anonymous chat app, its referral NPC and moderation", icon: MessagesSquare },
         ],
     },
     {
         label: "System",
         items: [
-            { value: "general", label: "General", description: "Keys, usage rules, shop interaction, timing and test kits.", icon: SlidersHorizontal },
+            { value: "general", label: "General", description: "Keys, usage rules, shop interaction, timing and test kits", icon: SlidersHorizontal },
         ],
     },
 ];

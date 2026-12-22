@@ -390,8 +390,6 @@ async function eject(part: "sim" | "battery") {
 .section {
     padding-left: 2px;
     font-size: 9px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     opacity: 0.5;
 }
 

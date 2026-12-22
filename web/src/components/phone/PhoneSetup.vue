@@ -34,7 +34,7 @@
                     @focus="phone.setTyping(true)"
                     @blur="phone.setTyping(false)"
                 />
-                <p class="mt-3 text-[9px] uppercase tracking-wider opacity-55">Colour</p>
+                <p class="mt-3 text-[10px] opacity-65">Colour</p>
                 <div class="mt-1.5 flex justify-between">
                     <button
                         v-for="option in profileColors"
@@ -274,14 +274,9 @@ defineExpose({ back });
 
 .brand {
     font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 0.32em;
-    padding-left: 0.32em;
+    font-weight: 600;
     line-height: 1;
-    background: linear-gradient(90deg, #c7d0ff, #ffffff 45%, #f3b6da);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: #fff;
 }
 
 .title {
@@ -339,7 +334,7 @@ defineExpose({ back });
 }
 
 .swatch.picked {
-    box-shadow: 0 0 0 2px #1a1b2a, 0 0 0 4px #fff;
+    box-shadow: 0 0 0 2px #14191c, 0 0 0 4px #fff;
 }
 
 .pin-error {
@@ -365,7 +360,7 @@ defineExpose({ back });
     width: 100%;
     border-radius: 999px;
     background: #fff;
-    color: #141629;
+    color: #14191c;
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
@@ -427,7 +422,7 @@ defineExpose({ back });
     justify-content: center;
     border-radius: 999px;
     background: #fff;
-    color: #141629;
+    color: #14191c;
 }
 
 .paper-name {
@@ -446,7 +441,7 @@ defineExpose({ back });
     background: rgba(129, 201, 149, 0.18);
     color: #81c995;
     box-shadow: 0 0 0 8px rgba(129, 201, 149, 0.07);
-    animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+    animation: pop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes pop {

@@ -1,5 +1,5 @@
 <template>
-    <div class="flex flex-col gap-3 rounded-xl border border-border bg-bg-inset p-3">
+    <div class="flex flex-col gap-3 rounded-lg border border-border bg-bg-inset p-3">
         <p class="text-xs font-medium text-text-muted">{{ title }}</p>
         <div class="grid grid-cols-3 gap-3">
             <TextField v-model="visual.anim.dict" label="Animation dictionary" :hint="t('admin_help_anim_dict')" />
@@ -7,7 +7,7 @@
             <NumberField v-model="visual.anim.flag" label="Animation flag" :hint="t('admin_help_anim_flag')" :min="0" :max="65535" />
         </div>
 
-        <p v-if="visual.props.length" class="-mb-1 text-[10px] text-text-faint">{{ t('admin_help_bone') }}</p>
+        <p v-if="visual.props.length" class="-mb-1 text-xs text-text-faint">{{ t('admin_help_bone') }}</p>
         <div v-for="(prop, index) in visual.props" :key="index" class="flex flex-col gap-2 rounded-lg border border-border p-2">
             <div class="flex items-end gap-2">
                 <div class="flex-1"><TextField v-model="prop.model" :label="`Prop ${Number(index) + 1} model`" /></div>

@@ -1,32 +1,27 @@
 <template>
-    <div class="fixed bottom-14 left-1/2 w-[78%] max-w-4xl -translate-x-1/2 font-sans">
-        <p class="say mb-3 text-center text-[15px] font-semibold text-white">
-            <b class="text-[#f5c451]">{{ npc.name }}:</b> {{ npc.busy && sentOffer ? "…" : npc.text }}
-        </p>
-
-        <p v-if="npc.error" class="say mb-3 text-center text-[13px] font-medium text-danger">{{ npc.error }}</p>
-
-        <template v-if="!npc.done">
-            <form v-if="npc.offer" class="flex items-center justify-center gap-2" @submit.prevent="sendOffer">
+    <DialogPanel :name="npc.name" :text="npc.busy && sentOffer ? '…' : npc.text" :error="npc.error">
+        <template v-if="!npc.done" #default>
+            <form v-if="npc.offer" class="flex items-center gap-2" @submit.prevent="sendOffer">
                 <div class="w-40">
-                    <Inputs v-model="amount" type="number" size="sm" :min="1" :placeholder="String(npc.offer.total)" />
+                    <Inputs v-model="amount" type="number" size="sm" :min="1" :placeholder="String(npc.offer.total)" :aria-label="npc.labels.send" />
                 </div>
-                <button type="submit" class="option" :disabled="npc.busy || !valid">{{ npc.labels.send }}</button>
-                <button type="button" class="option" :disabled="npc.busy" @click="npc.cancelOffer()">{{ npc.labels.back }}</button>
+                <Button type="submit" variant="solid" size="sm" :disabled="npc.busy || !valid">{{ npc.labels.send }}</Button>
+                <Button variant="secondary" size="sm" :disabled="npc.busy" @click="npc.cancelOffer()">{{ npc.labels.back }}</Button>
             </form>
 
-            <div v-else class="flex flex-wrap justify-center gap-2">
-                <button v-for="option in npc.options" :key="option.id" type="button" class="option" :disabled="npc.busy" @click="npc.choose(option.id)">
+            <div v-else class="flex flex-wrap gap-2">
+                <Button v-for="option in npc.options" :key="option.id" size="sm" :disabled="npc.busy" @click="npc.choose(option.id)">
                     {{ option.label }}
-                </button>
+                </Button>
             </div>
         </template>
-    </div>
+    </DialogPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Inputs } from "@vezironi/veyra-ui";
+import { Button, Inputs } from "@vezironi/veyra-ui";
+import DialogPanel from "@/components/DialogPanel.vue";
 import { useNpcStore } from "@/stores/npc";
 
 const npc = useNpcStore();
@@ -49,30 +44,3 @@ async function sendOffer() {
     sentOffer.value = false;
 }
 </script>
-
-<style scoped>
-.say {
-    text-shadow: 0 2px 4px #000;
-}
-
-.option {
-    background: rgba(10, 10, 10, 0.75);
-    color: #eee;
-    font-size: 13px;
-    padding: 6px 12px;
-    border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    cursor: pointer;
-    transition: border-color 0.15s, color 0.15s;
-}
-
-.option:hover:not(:disabled) {
-    border-color: #f5c451;
-    color: #f5c451;
-}
-
-.option:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-</style>

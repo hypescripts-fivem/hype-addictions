@@ -1,13 +1,13 @@
 <template>
     <div class="flex min-w-0 flex-col gap-1.5">
-        <SelectMenu :model-value="choice" :options="menu" :label="label" :hint="custom ? undefined : hint" size="sm" @update:model-value="pick" />
+        <SelectField :model-value="choice" :options="menu" :label="label" :hint="custom ? undefined : hint" @update:model-value="pick" />
         <TextField v-if="custom" v-model="model" :placeholder="placeholder ?? 'Name'" :hint="hint" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { SelectMenu } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import TextField from "@/components/admin/TextField.vue";
 
 const props = withDefaults(defineProps<{

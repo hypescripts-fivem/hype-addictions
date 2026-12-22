@@ -9,9 +9,8 @@
                     class="flex w-full items-center gap-2.5 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
                     @click="toggle"
                 >
-                    <component :is="icon" v-if="icon" class="size-4 shrink-0 text-text-muted" />
                     <span class="min-w-0">
-                        <span class="block truncate text-sm font-semibold text-text-primary">{{ title }}</span>
+                        <span class="block truncate text-sm font-medium text-text-primary">{{ title }}</span>
                         <span v-if="description" class="block text-xs font-normal text-text-faint">{{ description }}</span>
                     </span>
                 </button>
@@ -40,12 +39,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, type Component } from "vue";
+import { ref } from "vue";
 import { ChevronDown } from "@lucide/vue";
 
 const props = withDefaults(defineProps<{
     title: string;
-    icon?: Component;
     description?: string;
     collapsible?: boolean;
     defaultOpen?: boolean;

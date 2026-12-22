@@ -3,24 +3,23 @@
         <ItemList v-model="selected" :items="items" :tag="(item) => draft[item]?.kind ?? ''" @add="add" />
 
         <div class="min-w-0 flex-1">
-            <EmptyState v-if="!medicine" title="Pick a medicine" description="Or add a new one on the left." :icon="Pill" />
+            <EmptyState v-if="!medicine" title="Pick a medicine" description="Or add a new one on the left" :icon="null" class="rounded-xl" />
 
             <div v-else class="flex flex-col gap-3">
-                <SettingsCard :title="selected ?? ''" :icon="Pill" description="Its type, the addiction it treats and its name." :collapsible="false">
+                <SettingsCard :title="selected ?? ''" description="Its type, the addiction it treats and its name" :collapsible="false">
                     <template #actions>
                         <DeleteButton label="Delete" @click="remove" />
                     </template>
 
                     <div class="grid grid-cols-3 gap-3">
-                        <SelectMenu v-model="medicine.kind" :options="kinds" label="Type" :hint="t('admin_help_kind')" size="sm" />
-                        <SelectMenu v-model="medicine.substance" :options="substances" label="Treats" :hint="t('admin_help_treats')" size="sm" />
+                        <SelectField v-model="medicine.kind" :options="kinds" label="Type" :hint="t('admin_help_kind')" />
+                        <SelectField v-model="medicine.substance" :options="substances" label="Treats" :hint="t('admin_help_treats')" />
                         <TextField v-model="medicine.label" label="Name (locale key)" :hint="t('admin_help_label_key')" />
                     </div>
                 </SettingsCard>
 
                 <SettingsCard
                     title="Treatment"
-                    :icon="Stethoscope"
                     :description="medicine.kind === 'legal' ? 'A course of doses that slowly ends the addiction.' : 'Works at once, with a chance of side effects.'"
                     :collapsible="false"
                 >
@@ -64,8 +63,9 @@
 import DeleteButton from "@/components/admin/DeleteButton.vue";
 import { t } from "@/stores/i18n";
 import { computed, ref, watch } from "vue";
-import { Pill, Plus, Stethoscope } from "@lucide/vue";
-import { Button, EmptyState, SelectMenu } from "@vezironi/veyra-ui";
+import { Plus } from "@lucide/vue";
+import { Button, EmptyState } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import NumberField from "@/components/admin/NumberField.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";
 import TextField from "@/components/admin/TextField.vue";

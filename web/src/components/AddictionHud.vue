@@ -1,43 +1,29 @@
 <template>
-    <div class="pointer-events-none fixed bottom-[18px] left-1/2 flex -translate-x-1/2 flex-col items-start gap-[10px]">
+    <div class="hud-ui pointer-events-none fixed bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-start gap-3 font-sans">
         <TransitionGroup name="bar">
-            <div v-for="bar in hud.bars" :key="bar.id" class="flex flex-col items-start gap-[4px]">
-                <span class="bar-label text-[10px] font-semibold uppercase tracking-[1.5px] text-white/85">{{ bar.label }}</span>
-                <div class="flex gap-[5px]">
-                    <div
-                        v-for="index in 4"
-                        :key="index"
-                        class="segment h-[7px] w-[30px] overflow-hidden rounded-[1px] bg-white/[.22]"
-                    >
-                        <i class="block h-full bg-white" :style="{ width: `${fill(bar.level, index - 1)}%` }" />
-                    </div>
-                </div>
+            <div v-for="bar in hud.bars" :key="bar.id" class="flex h-7 flex-col items-start justify-between">
+                <span class="bar-label text-xs leading-4 font-medium text-white">{{ bar.label }}</span>
+                <LevelBar class="bar-track" size="lg" :level="bar.level" :withdrawal="bar.low" />
             </div>
         </TransitionGroup>
     </div>
 </template>
 
 <script setup lang="ts">
+import LevelBar from "@/components/LevelBar.vue";
 import { useHudStore } from "@/stores/hud";
 
 const hud = useHudStore();
-
-function fill(level: number, index: number): number {
-    return Math.min(25, Math.max(0, level - index * 25)) * 4;
-}
 </script>
 
 <style scoped>
+/* Drawn straight over the game, so the text and the bars need their own contrast */
 .bar-label {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-.segment {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-.segment i {
-    transition: width 0.4s linear;
+.bar-track {
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
 }
 
 .bar-enter-active,

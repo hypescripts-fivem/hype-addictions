@@ -24,7 +24,7 @@
             <div class="flex flex-1 flex-col gap-3">
                 <div class="grid grid-cols-4 gap-3">
                     <div class="col-span-2">
-                        <SelectMenu :model-value="animChoice" :options="animOptions" label="Animation" :hint="t(kind === 'blackout' ? 'admin_help_fx_blackout_anim' : 'admin_help_fx_anim')" size="sm" @update:model-value="pickAnim" />
+                        <SelectField :model-value="animChoice" :options="animOptions" label="Animation" :hint="t(kind === 'blackout' ? 'admin_help_fx_blackout_anim' : 'admin_help_fx_anim')" @update:model-value="pickAnim" />
                     </div>
                     <NumberField v-if="stage.anim.dict" v-model="stage.anim.seconds" label="Plays for (s)" :hint="t('admin_help_fx_anim_seconds')" :min="1" :max="60" />
                 </div>
@@ -67,10 +67,10 @@
         </template>
 
         <div class="flex items-center gap-3 border-t border-border pt-3">
-            <Button size="sm" @click="run('all', kind === 'stage' ? 'stage' : 'blackout', stage, `${title}: everything`)">
+            <Button size="sm" variant="solid" @click="run('all', kind === 'stage' ? 'stage' : 'blackout', stage, `${title}: everything`)">
                 <Play class="size-3.5" /> Preview all together
             </Button>
-            <span class="text-[10px] text-text-faint">{{ t('admin_help_fx_preview') }}</span>
+            <span class="text-xs text-text-faint">{{ t('admin_help_fx_preview') }}</span>
         </div>
         <p v-if="errors.all" class="fx-error">{{ errors.all }}</p>
     </div>
@@ -79,7 +79,8 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, reactive, ref } from "vue";
 import { Play } from "@lucide/vue";
-import { Button, SelectMenu } from "@vezironi/veyra-ui";
+import { Button } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import NumberField from "@/components/admin/NumberField.vue";
 import TextField from "@/components/admin/TextField.vue";
 import PresetSelect from "@/components/admin/settings/PresetSelect.vue";
@@ -162,8 +163,8 @@ async function run(row: string, previewKind: PreviewKind, effect: unknown, label
 }
 
 .fx-error {
-    margin-top: -6px;
-    font-size: 11px;
+    margin-top: -4px;
+    font-size: 12px;
     color: var(--color-danger, #f87171);
 }
 </style>

@@ -3,23 +3,23 @@
         <ItemList v-model="selected" :items="items" :tag="(item) => draft[item]?.kind ?? ''" @add="add" />
 
         <div class="min-w-0 flex-1">
-            <EmptyState v-if="!product" title="Pick a product" description="Or add a new one on the left." :icon="Package" />
+            <EmptyState v-if="!product" title="Pick a product" description="Or add a new one on the left" :icon="null" class="rounded-xl" />
 
             <div v-else class="flex flex-col gap-3">
-                <SettingsCard :title="selected ?? ''" :icon="Package" description="What it is, which addiction it feeds and its name." :collapsible="false">
+                <SettingsCard :title="selected ?? ''" description="What it is, which addiction it feeds and its name" :collapsible="false">
                     <template #actions>
                         <DeleteButton label="Delete" @click="remove" />
                     </template>
 
                     <div class="grid grid-cols-3 gap-3">
-                        <SelectMenu v-model="product.kind" :options="kinds" label="Type" :hint="t('admin_help_kind')" size="sm" />
-                        <SelectMenu v-model="product.substance" :options="substances" label="Substance" :hint="t('admin_help_substance')" size="sm" />
+                        <SelectField v-model="product.kind" :options="kinds" label="Type" :hint="t('admin_help_kind')" />
+                        <SelectField v-model="product.substance" :options="substances" label="Substance" :hint="t('admin_help_substance')" />
                         <TextField v-model="product.label" label="Name (locale key)" :hint="t('admin_help_label_key')" />
                     </div>
                     <p class="-mt-2 text-xs text-text-faint">{{ kindHelp[product.kind] }}</p>
                 </SettingsCard>
 
-                <SettingsCard title="Using" :icon="Timer" description="How long one use takes and what it uses up or gives.">
+                <SettingsCard title="Using" description="How long one use takes and what it uses up or gives">
                     <div class="grid grid-cols-4 gap-3">
                         <NumberField v-if="usesSession" v-model="product.puffs" label="Puffs / sips" :hint="t('admin_help_puffs')" :min="1" :max="100" />
                         <NumberField v-model="product.puffMs" label="One puff takes (ms)" :hint="t('admin_help_puff_ms')" :min="250" :max="30000" :step="250" />
@@ -34,7 +34,7 @@
                     </div>
                 </SettingsCard>
 
-                <SettingsCard title="Per puff / sip / edible" :icon="Activity" description="How much one use adds to the addiction, the bar and the overdose build-up.">
+                <SettingsCard title="Per puff / sip / edible" description="How much one use adds to the addiction, the bar and the overdose build-up">
                     <div class="grid grid-cols-3 gap-3">
                         <NumberField v-model="product.gain.puffs" label="Counts as puffs (addiction)" :hint="t('admin_help_gain_puffs')" :min="0" :max="100" />
                         <NumberField v-model="product.gain.level" label="Fills the bar by (%)" :hint="t('admin_help_gain_level')" :min="0" :max="100" :step="0.5" />
@@ -42,7 +42,7 @@
                     </div>
                 </SettingsCard>
 
-                <SettingsCard title="Look" :icon="Eye" description="Animation and props while it is used.">
+                <SettingsCard title="Look" description="Animation and props while it is used">
                     <VisualEditor :visual="product.fallback" title="Look without bzzz_weeditems (GTA props)" />
 
                     <SettingRow label="bzzz_weeditems look" :description="t('admin_help_bzzz')">
@@ -59,8 +59,8 @@
 import DeleteButton from "@/components/admin/DeleteButton.vue";
 import { t } from "@/stores/i18n";
 import { computed, ref, watch } from "vue";
-import { Activity, Eye, Package, Timer } from "@lucide/vue";
-import { EmptyState, SelectMenu, Switch } from "@vezironi/veyra-ui";
+import { EmptyState, Switch } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import SettingRow from "@/components/SettingRow.vue";
 import NumberField from "@/components/admin/NumberField.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";

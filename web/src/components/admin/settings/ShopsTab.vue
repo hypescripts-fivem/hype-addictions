@@ -4,7 +4,6 @@
             v-for="(id, index) in ids"
             :key="id"
             :title="capitalize(id)"
-            :icon="Store"
             :description="t('admin_help_shop_enabled')"
             :default-open="index === 0"
         >
@@ -15,7 +14,7 @@
             <SettingsGroup title="Basics">
                 <div class="grid grid-cols-3 gap-3">
                     <TextField v-model="draft[id].label" label="Name (locale key)" :hint="t('admin_help_label_key')" />
-                    <SelectMenu v-model="draft[id].account" :options="accounts" label="Pays with" :hint="t('admin_help_shop_account')" size="sm" />
+                    <SelectField v-model="draft[id].account" :options="accounts" label="Pays with" :hint="t('admin_help_shop_account')" />
                     <TextField v-model="draft[id].ped" label="Shopkeeper ped (empty = none)" :hint="t('admin_help_shop_ped')" />
                 </div>
 
@@ -40,7 +39,7 @@
                         <NumberField v-model="draft[id].haggle.insultFactor" label="Insult under" :min="0" :max="1" :step="0.05" />
                         <NumberField v-model="draft[id].haggle.cooldownMinutes" label="Fed up (minutes)" :min="0" :max="120" />
                     </div>
-                    <p class="-mt-1 text-[10px] text-text-faint">{{ t('admin_help_shop_haggle') }}</p>
+                    <p class="-mt-1 text-xs text-text-faint">{{ t('admin_help_shop_haggle') }}</p>
                 </template>
             </SettingsGroup>
 
@@ -87,8 +86,9 @@
 import DeleteButton from "@/components/admin/DeleteButton.vue";
 import { t } from "@/stores/i18n";
 import { computed, watchEffect } from "vue";
-import { MapPin, Plus, Store } from "@lucide/vue";
-import { Button, SelectMenu, Switch } from "@vezironi/veyra-ui";
+import { MapPin, Plus } from "@lucide/vue";
+import { Button, Switch } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import NumberField from "@/components/admin/NumberField.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";
 import SettingsGroup from "@/components/admin/SettingsGroup.vue";

@@ -35,7 +35,7 @@
 
         <form v-else-if="!chat.username" class="form" @submit.prevent="register">
             <div class="logo"><MessagesSquare class="size-7" /></div>
-            <p class="text-center text-[14px] font-bold">HSChat</p>
+            <p class="text-center text-[14px] font-semibold">HSChat</p>
             <p class="-mt-1 text-center text-[10px] leading-snug opacity-60">Invite only. Enter your referral code and pick a username.</p>
             <label class="field-label">Referral code
                 <input v-model="code" class="input uppercase" maxlength="12" placeholder="HS-XXXXX" @focus="typing(true)" @blur="typing(false)" />
@@ -89,7 +89,7 @@
 
                 <div v-else class="flex flex-col items-center gap-2 px-4 pt-6 text-center">
                     <span class="avatar big" :style="{ background: colour(chat.username) }">{{ chat.username.charAt(0).toUpperCase() }}</span>
-                    <p class="text-[14px] font-bold">@{{ chat.username }}</p>
+                    <p class="text-[14px] font-semibold">@{{ chat.username }}</p>
                     <p class="text-[10px] leading-snug opacity-60">This account lives on this phone. Whoever has the phone has the account.</p>
                     <div class="mt-2 flex w-full items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-left text-[10px]">
                         <ShieldCheck v-if="phone.vpn" class="size-4 flex-none text-[#81c995]" />
@@ -305,7 +305,7 @@ const title = computed(() => {
     return "HSChat";
 });
 
-const palette = ["#7c4dff", "#e8710a", "#1a73e8", "#d93025", "#188038", "#9334e6", "#007b83"];
+const palette = ["#5f6368", "#e8710a", "#1a73e8", "#d93025", "#188038", "#9334e6", "#007b83"];
 function colour(id: string) {
     let hash = 0;
     for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -531,7 +531,7 @@ onBeforeUnmount(() => {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #0f0d16;
+    background: #121212;
 }
 
 .bar {
@@ -541,12 +541,12 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 6px;
     padding: 0 6px;
-    background: #1b1530;
+    background: #1e1e1e;
 }
 
 .bar h2 {
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .icon-btn {
@@ -635,7 +635,7 @@ button.row:hover {
     align-items: center;
     justify-content: center;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .avatar.small {
@@ -655,9 +655,9 @@ button.row:hover {
     height: 17px;
     padding: 0 4px;
     border-radius: 999px;
-    background: #7c4dff;
+    background: #0b7a75;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 17px;
     text-align: center;
 }
@@ -666,7 +666,7 @@ button.row:hover {
     flex: none;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    background: #1b1530;
+    background: #1e1e1e;
 }
 
 .tab {
@@ -681,7 +681,7 @@ button.row:hover {
 
 .tab.on {
     opacity: 1;
-    color: #b39dff;
+    color: #6cc5bf;
 }
 
 .dot {
@@ -698,19 +698,19 @@ button.row:hover {
     margin: 6px 8px;
     padding: 8px 10px;
     border-radius: 12px;
-    background: #1d1829;
+    background: #1e1e1e;
 }
 
 .price {
     flex: none;
     color: #81c995;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .link {
-    font-weight: 700;
-    color: #b39dff;
+    font-weight: 600;
+    color: #6cc5bf;
     opacity: 1;
 }
 
@@ -744,7 +744,7 @@ button.row:hover {
 .author {
     margin: 0 4px 1px;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .bubble {
@@ -753,7 +753,7 @@ button.row:hover {
     line-height: 1.3;
     word-break: break-word;
     border-radius: 14px;
-    background: #2a2438;
+    background: #2d2f33;
 }
 
 .msg.them .bubble {
@@ -761,7 +761,7 @@ button.row:hover {
 }
 
 .msg.me .bubble {
-    background: #7c4dff;
+    background: #0b7a75;
     border-bottom-right-radius: 4px;
 }
 
@@ -806,8 +806,7 @@ button.row:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #7c4dff, #b03a8c);
-    box-shadow: 0 4px 14px rgba(124, 77, 255, 0.4);
+    background: #0b7a75;
 }
 
 .field-label {
@@ -824,7 +823,7 @@ button.row:hover {
     min-width: 0;
     padding: 0 10px;
     border-radius: 8px;
-    background: #2a2438;
+    background: #2d2f33;
     color: #fff;
     font-size: 11px;
     font-weight: 400;
@@ -844,15 +843,15 @@ button.row:hover {
 }
 
 .input:focus {
-    box-shadow: 0 0 0 1px #7c4dff;
+    box-shadow: 0 0 0 1px #0b7a75;
 }
 
 .primary {
     height: 30px;
     border-radius: 999px;
-    background: #7c4dff;
+    background: #0b7a75;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .primary.danger {
@@ -860,7 +859,7 @@ button.row:hover {
 }
 
 .primary:disabled {
-    background: #3c3650;
+    background: #3c4043;
     cursor: default;
 }
 
@@ -869,9 +868,9 @@ button.row:hover {
     height: 22px;
     padding: 0 10px;
     border-radius: 999px;
-    background: #7c4dff;
+    background: #0b7a75;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .small-btn:disabled {
@@ -886,11 +885,11 @@ button.row:hover {
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: #7c4dff;
+    background: #0b7a75;
 }
 
 .send:disabled {
-    background: #3c3650;
+    background: #3c4043;
     cursor: default;
 }
 </style>

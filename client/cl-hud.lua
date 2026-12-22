@@ -15,7 +15,7 @@ local function refreshHud()
         local low = cfg and addiction.level < cfg.withdrawalBelow
 
         if showAll or low then
-            bars[#bars + 1] = { id = addiction.id, label = addiction.label, level = addiction.level }
+            bars[#bars + 1] = { id = addiction.id, label = addiction.label, level = addiction.level, low = low or false }
         end
     end
 

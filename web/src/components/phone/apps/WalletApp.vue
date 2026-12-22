@@ -1,8 +1,8 @@
 <template>
     <div class="flex flex-1 flex-col gap-2 p-3">
         <div class="total">
-            <p class="text-[10px] uppercase tracking-wider opacity-70">Total</p>
-            <p class="text-[24px] font-semibold leading-tight">${{ format(total) }}</p>
+            <p class="text-[11px] opacity-70">Total</p>
+            <p class="text-[24px] font-semibold leading-tight tabular-nums">${{ format(total) }}</p>
         </div>
 
         <p v-if="!phone.wallet.length" class="py-4 text-center text-[11px] opacity-60">Loading…</p>
@@ -44,8 +44,7 @@ onMounted(() => phone.loadWallet());
 .total {
     padding: 12px;
     border-radius: 14px;
-    background: linear-gradient(135deg, #f9ab00, #e37400);
-    color: #1f1300;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .row {

@@ -4,8 +4,7 @@
             v-for="(id, index) in ids"
             :key="id"
             :title="capitalize(id)"
-            :icon="FlaskConical"
-            description="Addiction bar, withdrawal, overdose and the effects of each stage."
+            description="Addiction bar, withdrawal, overdose and the effects of each stage"
             :default-open="index === 0"
         >
             <SettingsGroup title="Addiction">
@@ -43,7 +42,7 @@
                 </div>
             </SettingsGroup>
 
-            <SettingsGroup v-if="draft[id].effects" title="Effects" :icon="Sparkles" :hint="t('admin_help_fx_section')">
+            <SettingsGroup v-if="draft[id].effects" title="Effects" :hint="t('admin_help_fx_section')">
                 <div class="flex gap-4">
                     <div class="flex w-44 shrink-0 flex-col gap-1">
                         <button
@@ -57,7 +56,7 @@
                         </button>
                     </div>
 
-                    <div class="min-w-0 flex-1 rounded-xl border border-border bg-bg-inset p-3">
+                    <div class="min-w-0 flex-1 rounded-lg border border-border bg-bg-inset p-3">
                         <EffectStageEditor
                             :key="`${id}:${stageOf(id)}`"
                             :stage="draft[id].effects[stageOf(id)]"
@@ -75,7 +74,6 @@
 <script setup lang="ts">
 import { t } from "@/stores/i18n";
 import { computed, reactive, watchEffect } from "vue";
-import { FlaskConical, Sparkles } from "@lucide/vue";
 import NumberField from "@/components/admin/NumberField.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";
 import SettingsGroup from "@/components/admin/SettingsGroup.vue";
@@ -113,12 +111,12 @@ watchEffect(() => {
 
 <style scoped>
 .stage-tab {
-    border-radius: 8px;
-    padding: 7px 10px;
+    border-radius: var(--radius-lg);
+    padding: 8px 12px;
     text-align: left;
     font-size: 12px;
     color: var(--color-text-muted);
-    border: 1px solid transparent;
+    transition: background-color 0.15s, color 0.15s;
 }
 
 .stage-tab:hover {
@@ -126,9 +124,8 @@ watchEffect(() => {
 }
 
 .stage-tab.active {
-    border-color: var(--color-border);
     background: var(--color-bg-muted);
     color: var(--color-text-primary);
-    font-weight: 600;
+    font-weight: 500;
 }
 </style>

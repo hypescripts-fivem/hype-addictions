@@ -6,11 +6,13 @@ export interface HudBar {
     id: string;
     label: string;
     level: number;
+    // In withdrawal
+    low?: boolean;
 }
 
 const mock: HudBar[] = [
-    { id: "weed", label: "CANNABIS", level: 18 },
-    { id: "alcohol", label: "ALCOHOL", level: 63 },
+    { id: "weed", label: "Cannabis", level: 18, low: true },
+    { id: "alcohol", label: "Alcohol", level: 63 },
 ];
 
 export const useHudStore = defineStore("hud", () => {

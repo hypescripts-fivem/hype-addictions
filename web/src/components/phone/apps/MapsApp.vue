@@ -51,7 +51,7 @@ const blips = computed<MapBlip[]>(() => {
     const list: MapBlip[] = [];
     if (phone.position) list.push({ id: "me", coords: phone.position, label: "You", color: "#1a73e8" });
     if (deal.value?.point) list.push({ id: "meet", coords: deal.value.point, label: deal.value.name, color: "#ea4335" });
-    if (phone.pin) list.push({ id: "pin", coords: { x: phone.pin.x, y: phone.pin.y }, label: `@${phone.pin.label}`, color: "#7c4dff" });
+    if (phone.pin) list.push({ id: "pin", coords: { x: phone.pin.x, y: phone.pin.y }, label: `@${phone.pin.label}`, color: "#0b7a75" });
     return list;
 });
 
@@ -130,8 +130,8 @@ onMounted(() => setTimeout(() => {
 }
 
 .dot.pin {
-    background: #7c4dff;
-    box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.3);
+    background: #0b7a75;
+    box-shadow: 0 0 0 3px rgba(11, 122, 117, 0.35);
 }
 
 .route.clear {

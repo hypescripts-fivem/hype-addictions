@@ -1,6 +1,6 @@
 <template>
     <div class="flex flex-col gap-3">
-        <SettingsCard title="Phone & items" :icon="Smartphone" description="The burner phone item, its battery and the power bank.">
+        <SettingsCard title="Phone & items" description="The burner phone item, its battery and the power bank">
             <div class="grid grid-cols-3 gap-3">
                 <TextField v-model="draft.phone.item" label="Phone item" :hint="t('admin_help_phone_item')" />
                 <TextField v-model="draft.phone.brand" label="Brand on the phone" :hint="t('admin_help_phone_brand')" />
@@ -10,7 +10,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="SIM cards" :icon="CardSim" description="SIM items, how fast they wear out and how much each one raises the tip-off chance." :default-open="false">
+        <SettingsCard title="SIM cards" description="SIM items, how fast they wear out and how much each one raises the tip-off chance" :default-open="false">
             <div class="grid grid-cols-3 gap-3">
                 <TextField v-model="draft.phone.simItem" label="SIM card item (fresh)" :hint="t('admin_help_sim_item')" />
                 <TextField v-model="draft.phone.simUsedItem" label="Used SIM card item" :hint="t('admin_help_sim_used_item')" />
@@ -23,7 +23,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="VPN & police" :icon="Siren" description="What the VPN costs and how often dealing without one tips off the police." :default-open="false">
+        <SettingsCard title="VPN & police" description="What the VPN costs and how often dealing without one tips off the police" :default-open="false">
             <div class="grid grid-cols-3 gap-3">
                 <NumberField v-model="draft.phone.vpnPrice" label="VPN price" :hint="t('admin_help_vpn_price')" :min="0" />
                 <TextField v-model="draft.phone.vpnAccount" label="VPN paid from account" :hint="t('admin_help_vpn_account')" />
@@ -36,7 +36,7 @@
             </SettingRow>
         </SettingsCard>
 
-        <SettingsCard title="Haggling & meetings" :icon="Handshake" description="How dealers reply, how long they hold a grudge and how deals are paid." :default-open="false">
+        <SettingsCard title="Haggling & meetings" description="How dealers reply, how long they hold a grudge and how deals are paid" :default-open="false">
             <div class="grid grid-cols-4 gap-3">
                 <NumberField v-model="draft.replyDelay[0]" label="Reply delay min (s)" :hint="t('admin_help_delay_min')" :min="0" :max="60" />
                 <NumberField v-model="draft.replyDelay[1]" label="Reply delay max (s)" :hint="t('admin_help_delay_max')" :min="0" :max="60" />
@@ -44,7 +44,7 @@
                 <NumberField v-model="draft.hostileMinutes" label="Won't sell after a gunfight (min)" :hint="t('admin_help_hostile_minutes')" :min="1" :max="1440" />
                 <NumberField v-model="draft.meetMinutes" label="Time to reach the meet (min)" :hint="t('admin_help_meet_minutes')" :min="1" :max="1440" />
                 <NumberField v-model="draft.maxAmount" label="Most units per order" :hint="t('admin_help_max_amount')" :min="1" :max="100" />
-                <SelectMenu v-model="draft.payment.type" :options="paymentTypes" label="Paid with" :hint="t('admin_help_payment_type')" size="sm" />
+                <SelectField v-model="draft.payment.type" :options="paymentTypes" label="Paid with" :hint="t('admin_help_payment_type')" />
                 <TextField v-model="draft.payment.name" :label="draft.payment.type === 'item' ? 'Money item' : 'Account (cash, bank, black_money…)'" :hint="t('admin_help_payment_name')" />
             </div>
         </SettingsCard>
@@ -52,7 +52,6 @@
         <SettingsCard
             v-if="draft.unlocks"
             title="Contacts & unlocks"
-            :icon="BookUser"
             description="Phones only know saved numbers. Who is saved in a new phone, and how players learn the other dealers' numbers."
             :default-open="false"
         >
@@ -94,7 +93,7 @@
             <ItemList v-model="selected" :items="ids" :tag="(id) => draft.list[id]?.name ?? ''" @add="add" />
 
             <div class="min-w-0 flex-1">
-                <EmptyState v-if="!dealer" title="Pick a dealer" description="Or add a new one on the left." :icon="UserRound" />
+                <EmptyState v-if="!dealer" title="Pick a dealer" description="Or add a new one on the left" :icon="null" class="rounded-xl" />
 
                 <section v-else class="card">
                     <div class="flex items-center gap-2">
@@ -173,8 +172,9 @@
 import DeleteButton from "@/components/admin/DeleteButton.vue";
 import { t } from "@/stores/i18n";
 import { computed, ref, watchEffect } from "vue";
-import { BookUser, CardSim, Handshake, MapPin, Plus, Siren, Smartphone, UserRound } from "@lucide/vue";
-import { Button, EmptyState, SelectMenu, Switch } from "@vezironi/veyra-ui";
+import { MapPin, Plus } from "@lucide/vue";
+import { Button, EmptyState, Switch } from "@vezironi/veyra-ui";
+import SelectField from "@/components/admin/SelectField.vue";
 import SettingRow from "@/components/SettingRow.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";
 import SettingsGroup from "@/components/admin/SettingsGroup.vue";

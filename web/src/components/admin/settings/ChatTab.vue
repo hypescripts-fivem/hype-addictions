@@ -1,6 +1,6 @@
 <template>
     <div class="flex flex-col gap-3">
-        <SettingsCard title="App" :icon="MessagesSquare" description="Turn HSChat on and set how risky and how long its chats are.">
+        <SettingsCard title="App" description="Turn HSChat on and set how risky and how long its chats are">
             <SettingRow label="Enabled" :description="t('admin_help_chat_enabled')">
                 <Switch v-model="draft.enabled" />
             </SettingRow>
@@ -10,7 +10,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="Accounts & limits" :icon="UserCog" description="Username length and how many rooms and listings each account may have.">
+        <SettingsCard title="Accounts & limits" description="Username length and how many rooms and listings each account may have">
             <div class="grid grid-cols-3 gap-3">
                 <NumberField v-model="draft.usernameMin" label="Username min length" :hint="t('admin_help_chat_username_min')" :min="2" :max="8" />
                 <NumberField v-model="draft.usernameMax" label="Username max length" :hint="t('admin_help_chat_username_max')" :min="2" :max="24" />
@@ -20,7 +20,7 @@
             </div>
         </SettingsCard>
 
-        <SettingsCard title="Referral NPC" :icon="UserRoundSearch" description="The NPC that sells invite codes, and where it stands." :default-open="false">
+        <SettingsCard title="Referral NPC" description="The NPC that sells invite codes, and where it stands" :default-open="false">
             <SettingRow label="Sells codes" :description="t('admin_help_chat_ref_enabled')">
                 <Switch v-model="draft.referral.enabled" />
             </SettingRow>
@@ -31,7 +31,7 @@
                 <NumberField v-model="draft.referral.codeHours" label="Unused code lasts (hours)" :hint="t('admin_help_chat_ref_hours')" :min="1" :max="720" />
             </div>
 
-            <SettingsGroup title="Locations" :icon="MapPin" :hint="t('admin_help_chat_ref_locations')">
+            <SettingsGroup title="Locations" :hint="t('admin_help_chat_ref_locations')">
                 <div v-for="(point, index) in draft.referral.locations" :key="`l${index}`" class="flex items-end gap-2">
                     <div class="grid flex-1 grid-cols-4 gap-2">
                         <NumberField v-model="point.x" label="X" :step="0.1" />
@@ -47,7 +47,7 @@
             </SettingsGroup>
         </SettingsCard>
 
-        <SettingsCard title="Fixed rooms" :icon="Pin" :description="t('admin_help_chat_fixed_rooms')" :default-open="false">
+        <SettingsCard title="Fixed rooms" :description="t('admin_help_chat_fixed_rooms')" :default-open="false">
             <div v-for="(room, index) in draft.fixedRooms" :key="`r${index}`" class="flex items-end gap-2">
                 <div class="grid flex-1 grid-cols-2 gap-2">
                     <TextField v-model="room.id" label="Id" />
@@ -60,7 +60,7 @@
             </Button>
         </SettingsCard>
 
-        <SettingsCard title="Moderation" :icon="ShieldAlert" :description="t('admin_help_chat_moderation')">
+        <SettingsCard title="Moderation" :description="t('admin_help_chat_moderation')">
             <template #actions>
                 <span class="text-xs text-text-faint">{{ moderation.accounts }} accounts</span>
                 <Button size="sm" variant="outline" :disabled="loading" @click="loadModeration"><RefreshCw class="size-3.5" /></Button>
@@ -71,7 +71,7 @@
             <div class="grid grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
                     <p class="text-xs font-medium text-text-muted">Rooms</p>
-                    <p v-if="!moderation.rooms.length" class="text-xs text-text-faint">No rooms.</p>
+                    <p v-if="!moderation.rooms.length" class="text-xs text-text-faint">No rooms</p>
                     <div v-for="room in moderation.rooms" :key="room.id" class="flex min-h-9 items-center gap-2 rounded-md border border-border px-2 py-1 text-xs">
                         <Hash class="size-3 text-text-muted" />
                         <span class="truncate font-medium text-text-primary">{{ room.name }}</span>
@@ -82,7 +82,7 @@
                 </div>
                 <div class="flex flex-col gap-1">
                     <p class="text-xs font-medium text-text-muted">Listings</p>
-                    <p v-if="!moderation.listings.length" class="text-xs text-text-faint">No listings.</p>
+                    <p v-if="!moderation.listings.length" class="text-xs text-text-faint">No listings</p>
                     <div v-for="listing in moderation.listings" :key="listing.id" class="flex min-h-9 items-center gap-2 rounded-md border border-border px-2 py-1 text-xs">
                         <span class="truncate font-medium text-text-primary">{{ listing.title }}</span>
                         <span class="truncate text-text-faint">${{ listing.price }} · @{{ listing.seller }}</span>
@@ -98,7 +98,7 @@
 import DeleteButton from "@/components/admin/DeleteButton.vue";
 import { t } from "@/stores/i18n";
 import { onMounted, ref, watchEffect } from "vue";
-import { Hash, Lock, MapPin, MessagesSquare, Pin, Plus, RefreshCw, ShieldAlert, UserCog, UserRoundSearch } from "@lucide/vue";
+import { Hash, Lock, MapPin, Plus, RefreshCw } from "@lucide/vue";
 import { Button, Switch } from "@vezironi/veyra-ui";
 import SettingRow from "@/components/SettingRow.vue";
 import SettingsCard from "@/components/admin/SettingsCard.vue";

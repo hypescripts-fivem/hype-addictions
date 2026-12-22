@@ -299,7 +299,7 @@
 
             <div v-else-if="app === 'call' && call" class="app call-screen">
                 <div class="flex flex-1 flex-col items-center pt-12 text-center">
-                    <p class="text-[10px] uppercase tracking-widest opacity-60">
+                    <p class="text-[11px] opacity-60">
                         {{ call.state === "active" ? "On call" : call.state === "ended" ? "Call ended" : call.role === "in" ? "Incoming call" : "Calling" }}
                     </p>
                     <ContactAvatar
@@ -948,8 +948,8 @@ watch(gate, (next) => {
 .phone-root {
     width: 266px;
     height: 528px;
-    --rim-a: #8b9cff;
-    --rim-b: #e05aa8;
+    --rim-a: #8a8d96;
+    --rim-b: #5c5f68;
 }
 
 .phone-root button {
@@ -967,9 +967,9 @@ watch(gate, (next) => {
     position: absolute;
     inset: 0;
     border-radius: 40px;
-    background: linear-gradient(150deg, #2b2e3a 0%, #17181f 42%, #0c0d11 100%);
+    background: linear-gradient(150deg, #2c2d31 0%, #18181b 42%, #0d0d0f 100%);
     box-shadow:
-        0 0 0 1.5px #3a3e4b,
+        0 0 0 1.5px #3c3d43,
         0 0 0 3px #08090c,
         inset 0 1px 0 rgba(255, 255, 255, 0.14),
         inset 0 -1px 0 rgba(0, 0, 0, 0.6),
@@ -1044,8 +1044,7 @@ watch(gate, (next) => {
 }
 
 .led.on {
-    background: var(--rim-b);
-    box-shadow: 0 0 6px 1px var(--rim-b);
+    background: #4cc38a;
     animation: led-pulse 2.4s ease-in-out infinite;
 }
 
@@ -1057,7 +1056,7 @@ watch(gate, (next) => {
 .side {
     position: absolute;
     width: 3px;
-    background: linear-gradient(90deg, #0d0e12, #3a3e4b);
+    background: linear-gradient(90deg, #0d0e12, #3c3d43);
 }
 
 .side-vol {
@@ -1065,8 +1064,8 @@ watch(gate, (next) => {
     top: 104px;
     height: 64px;
     border-radius: 2px 0 0 2px;
-    background: linear-gradient(270deg, #0d0e12, #3a3e4b) top / 100% 31px no-repeat,
-        linear-gradient(270deg, #0d0e12, #3a3e4b) bottom / 100% 31px no-repeat;
+    background: linear-gradient(270deg, #0d0e12, #3c3d43) top / 100% 31px no-repeat,
+        linear-gradient(270deg, #0d0e12, #3c3d43) bottom / 100% 31px no-repeat;
 }
 
 .side-action {
@@ -1074,7 +1073,7 @@ watch(gate, (next) => {
     top: 186px;
     height: 26px;
     border-radius: 2px 0 0 2px;
-    background: linear-gradient(270deg, #5a2347, var(--rim-b));
+    background: linear-gradient(270deg, #0d0e12, #3c3d43);
 }
 
 .side-power {
@@ -1095,9 +1094,7 @@ watch(gate, (next) => {
     flex-direction: column;
     overflow: hidden;
     color: #fff;
-    background: radial-gradient(120% 80% at 20% 0%, #4b5fd6 0%, transparent 60%),
-        radial-gradient(120% 90% at 100% 100%, #b03a8c 0%, transparent 55%),
-        #141629;
+    background: #14191c;
 }
 
 .status {
@@ -1135,7 +1132,7 @@ watch(gate, (next) => {
 }
 
 .icon.hschat {
-    background: linear-gradient(135deg, #7c4dff, #b03a8c);
+    background: #0b7a75;
 }
 
 .label {
@@ -1153,7 +1150,7 @@ watch(gate, (next) => {
     border-radius: 999px;
     background: #ea4335;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 15px;
 }
 
@@ -1247,7 +1244,7 @@ watch(gate, (next) => {
     align-items: center;
     justify-content: center;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .avatar.tiny {
@@ -1270,7 +1267,7 @@ watch(gate, (next) => {
     background: #8ab4f8;
     color: #0b1d3a;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 17px;
 }
 
@@ -1313,7 +1310,7 @@ watch(gate, (next) => {
 
 .heads-up-enter-active,
 .heads-up-leave-active {
-    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.3s;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
 }
 
 .heads-up-enter-from,
@@ -1323,7 +1320,7 @@ watch(gate, (next) => {
 }
 
 .call-screen {
-    background: linear-gradient(180deg, #1b2a3a 0%, #0d1117 100%);
+    background: #14191c;
 }
 
 .avatar.huge {
@@ -1353,7 +1350,6 @@ watch(gate, (next) => {
     align-items: center;
     justify-content: center;
     background: #1e8e3e;
-    box-shadow: 0 4px 12px rgba(30, 142, 62, 0.45);
     animation: answer-wiggle 1.2s infinite;
 }
 
@@ -1420,7 +1416,7 @@ watch(gate, (next) => {
 
 .call-option.on .call-option-icon {
     background: #fff;
-    color: #1b2a3a;
+    color: #14191c;
 }
 
 .hang-up:disabled {
@@ -1435,7 +1431,6 @@ watch(gate, (next) => {
     align-items: center;
     justify-content: center;
     background: #d93025;
-    box-shadow: 0 4px 12px rgba(217, 48, 37, 0.45);
 }
 
 .dial-display {
@@ -1656,7 +1651,7 @@ watch(gate, (next) => {
     width: 64px;
     height: 22px;
     border-radius: 11px;
-    background: linear-gradient(180deg, #1c1e26, #101116);
+    background: linear-gradient(180deg, #1d1e21, #111113);
     box-shadow: inset 0 0 0 1px #2c2f3a, inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
@@ -1664,13 +1659,12 @@ watch(gate, (next) => {
     width: 22px;
     height: 3px;
     border-radius: 2px;
-    background: #3a3e4b;
-    transition: background 0.2s, box-shadow 0.2s;
+    background: #3c3d43;
+    transition: background 0.2s;
 }
 
 .home-bar.on {
-    background: linear-gradient(90deg, var(--rim-a), var(--rim-b));
-    box-shadow: 0 0 6px rgba(224, 90, 168, 0.7);
+    background: #ededef;
 }
 
 .hw:active {
@@ -1711,8 +1705,6 @@ watch(gate, (next) => {
 .form-label {
     padding-left: 10px;
     font-size: 9px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     opacity: 0.55;
 }
 
@@ -1730,8 +1722,6 @@ watch(gate, (next) => {
     flex: none;
     padding: 6px 10px 2px;
     font-size: 9px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     opacity: 0.5;
 }
 
