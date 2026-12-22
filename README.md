@@ -17,7 +17,7 @@ Every value can be changed live from an in-game admin panel, with no restart.
 ![Version](https://img.shields.io/badge/version-1.0.0-22c55e?style=flat-square)
 ![License](https://img.shields.io/badge/license-GPL--3.0-eab308?style=flat-square)
 
-[Features](#features) · [Screenshots](#screenshots) · [Installation](#installation) · [Configuration](#configuration) · [Controls](#controls) · [Developers](#developers)
+[Features](#features) · [Installation](#installation) · [Configuration](#configuration) · [Controls](#controls) · [Tebex Store](https://hypescripts.net/)
 
 </div>
 
